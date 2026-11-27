@@ -89,11 +89,12 @@ const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="6
 {const l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(LOGO);document.head.appendChild(l)}
 const SN=['SI','NO'];
 const VIA='Teniendo en cuenta las respuestas anteriores: ¿Es viable el paso por este poste?',OBS='Observaciones',SINC='SIN COMENTARIOS',SC_RE=/^\s*sin\s+comentarios\s*\.?\s*$/i,PRIV='Poste en propiedad privada',GPS='Coordenadas (propiedad privada)',ALT='Poste en altura (>8m)';
+const NOM='Nombre (opcional)';   /* clave de datos (debe ir antes de COLS) */
 const COLS=[['Fecha replanteo','date'],['Provincia','fixed'],['ID poste','id'],['ID','idn'],
 ['Tipo de poste','sel',['MADERA','HORMIGON','FIBRA']],[ALT,'sel',SN],['Viable camión cesta','sel',SN],
 ['Estado poste','sel',['BUENO','MALO']],[PRIV,'sel',SN],[NOM,'nom'],[GPS,'gps'],['Poste entre maleza','sel',SN],
 ['Solicitud a conservación (<50m carretera)','sel',SN],[VIA,'sel',SN],[OBS,'area']];
-const PRIV2='Dentro de propiedad privada o comunidad',NOM='Nombre (opcional)',VIA2='¿Es viable?',NOML='Nombre Urb. (opcional)',lbl=c=>c[0]==NOM?NOML:c[0],TIPOS=['Poste','Arqueta','CR'],ICO={Poste:'',Arqueta:'',CR:''};
+const PRIV2='Dentro de propiedad privada o comunidad',VIA2='¿Es viable?',NOML='Nombre Urb. (opcional)',lbl=c=>c[0]==NOM?NOML:c[0],TIPOS=['Poste','Arqueta','CR'],ICO={Poste:'',Arqueta:'',CR:''};
 const SENAL='Señalización',MODELOS=['M','I','H','D'],ADD='__add__';
 const modOpts=v=>[...new Set([...MODELOS,...(v?[v]:[])])];
 const OCOLS=[['Fecha replanteo','date'],['Provincia','fixed'],['Tipo de registro','tipo'],['Nº registro','id'],['ID','idn'],
