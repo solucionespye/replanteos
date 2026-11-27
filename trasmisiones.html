@@ -91,9 +91,9 @@ const SN=['SI','NO'];
 const VIA='Teniendo en cuenta las respuestas anteriores: ¿Es viable el paso por este poste?',OBS='Observaciones',SINC='SIN COMENTARIOS',SC_RE=/^\s*sin\s+comentarios\s*\.?\s*$/i,PRIV='Poste en propiedad privada',GPS='Coordenadas (propiedad privada)',ALT='Poste en altura (>8m)';
 const COLS=[['Fecha replanteo','date'],['Provincia','fixed'],['ID poste','id'],['ID','idn'],
 ['Tipo de poste','sel',['MADERA','HORMIGON','FIBRA']],[ALT,'sel',SN],['Viable camión cesta','sel',SN],
-['Estado poste','sel',['BUENO','MALO']],[PRIV,'sel',SN],[GPS,'gps'],['Poste entre maleza','sel',SN],
+['Estado poste','sel',['BUENO','MALO']],[PRIV,'sel',SN],[NOM,'nom'],[GPS,'gps'],['Poste entre maleza','sel',SN],
 ['Solicitud a conservación (<50m carretera)','sel',SN],[VIA,'sel',SN],[OBS,'area']];
-const PRIV2='Dentro de propiedad privada o comunidad',NOM='Nombre (opcional)',VIA2='¿Es viable?',TIPOS=['Poste','Arqueta','CR'],ICO={Poste:'',Arqueta:'',CR:''};
+const PRIV2='Dentro de propiedad privada o comunidad',NOM='Nombre (opcional)',VIA2='¿Es viable?',NOML='Nombre Urb. (opcional)',lbl=c=>c[0]==NOM?NOML:c[0],TIPOS=['Poste','Arqueta','CR'],ICO={Poste:'',Arqueta:'',CR:''};
 const SENAL='Señalización',MODELOS=['M','I','H','D'],ADD='__add__';
 const modOpts=v=>[...new Set([...MODELOS,...(v?[v]:[])])];
 const OCOLS=[['Fecha replanteo','date'],['Provincia','fixed'],['Tipo de registro','tipo'],['Nº registro','id'],['ID','idn'],
@@ -204,7 +204,7 @@ function motivos(r){const d=r.d,m=[];
  if(d[ALT]=='SI')m.push('Poste en altura (>8 m)');
  if(d['Viable camión cesta']=='NO')m.push('No viable camión cesta');
  {const es=estadoN(d['Estado poste']);if(es&&es!='BUENO')m.push('Estado: '+es)}
- if(d[PRIV]=='SI')m.push('Propiedad privada'+(d[GPS]?' ('+d[GPS]+')':''));
+ if(d[PRIV]=='SI')m.push('Propiedad privada'+(d[NOM]?': '+d[NOM]:'')+(d[GPS]?' ('+d[GPS]+')':''));
  if(d['Poste entre maleza']=='SI')m.push('Entre maleza');
  if(d['Solicitud a conservación (<50m carretera)']=='SI')m.push('Solicitud a conservación');
  }else{
@@ -219,7 +219,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),punto=s=>/[.!?]$/.test(s)?s:s+
 /* devuelve null si el registro no tiene nada que contar; si no, un texto con **negritas** */
 function parrafo(r,nF){
  const d=r.d,po=tipoDe(r)=='Poste',lab=[conTipo(r,r.p1??r.nombre),r.p2?'(ID '+r.p2+')':''].filter(Boolean).join(' '),cl=[],ex=[];
- if(d[po?PRIV:PRIV2]=='SI')cl.push('se encuentra **en propiedad privada**'+(!po&&d[NOM]?' ('+d[NOM].trim()+')':''));
+ if(d[po?PRIV:PRIV2]=='SI')cl.push('se encuentra **en propiedad privada**'+(d[NOM]?' ('+d[NOM].trim()+')':''));
  if(viableOf(r)=='NO')cl.push('**no es viable el paso**');
  if(po&&d['Viable camión cesta']=='NO')cl.push('no es viable para camión cesta');
  if(po){const es=estadoN(d['Estado poste']);if(es&&es!='BUENO')cl.push('está en **mal estado**')}
@@ -293,7 +293,7 @@ async function quita(path,name,rec){try{const h=await getDir(path,false);await h
 const rutaR=(t,r)=>[t.nombre,t.tramos[r.g],rnom(r)];
 async function infoR(rid){const r=(await all('r')).find(x=>x.id==rid),t=r&&(await all('t')).find(x=>x.id==r.t);return t?{r,t}:null}
 function txtDatos(t,r){const L=['Trasmisión: '+t.nombre,'Tramo: '+t.tramos[r.g],'Registro: '+rnom(r)];
- cols(r).forEach(c=>{const v=c[1]=='id'?(r.p1??r.nombre):c[1]=='idn'?(r.p2?'ID'+r.p2:''):c[1]=='tipo'?tipoDe(r):r.d[c[0]];if(v!=null&&v!=='')L.push(c[0]+': '+v)});return L.join('\r\n')+'\r\n'}
+ cols(r).forEach(c=>{const v=c[1]=='id'?(r.p1??r.nombre):c[1]=='idn'?(r.p2?'ID'+r.p2:''):c[1]=='tipo'?tipoDe(r):r.d[c[0]];if(v!=null&&v!=='')L.push(lbl(c)+': '+v)});return L.join('\r\n')+'\r\n'}
 function fnDe(r,F,f){if(f.fn)return f.fn;const u=new Set(F.map(x=>x.fn).filter(Boolean)),b=safe(rnom(r));for(let n=1;;n++){const c=b+(n>1?'_'+n:'')+'.jpg';if(!u.has(c)){f.fn=c;return c}}}
 /* ---- operaciones "crudas" (solo dentro de fs()) ---- */
 async function rawT(t){for(const tn of t.tramos)await getDir([t.nombre,tn])}
@@ -629,7 +629,7 @@ async function drawI(){
   h.innerHTML=back+`<b>${X(R.nombre)}</b>`;
   m.innerHTML=`<div class=c><label>Tipo de registro<select onchange="cambiaTipo(this.value)">${TIPOS.map(t=>`<option${tipoDe(R)==t?' selected':''}>${t}</option>`).join('')}</select></label>${po?`<label>Número de poste${af('N','',`id=e1 inputmode=text autocomplete=off value="${X(q.num)}" oninput="this.value=limpiaNum(this.value)" onchange="renombrar()"`)}</label><label>Altura (según PDF)${af('(',')',`id=e3 inputmode=text autocomplete=off placeholder="9C" value="${X(q.alt)}" oninput="this.value=limpiaAlt(this.value)" onchange="renombrar()"`)}</label>`:`<label>Número de registro${af('N','',`id=e1 inputmode=text autocomplete=off value="${X(limpiaReg(R.p1??R.nombre))}" oninput="this.value=limpiaReg(this.value)" onchange="renombrar()"`)}</label>`}<label>Número ID${af('ID','',`id=e2 inputmode=text autocomplete=off value="${X(R.p2??'')}" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onchange="renombrar()"`)}</label>`+
    cols(R).map((c,i)=>{if(['id','idn','fixed','tipo'].includes(c[1])||((c[1]=='gps'||c[1]=='nom')&&R.d[privKey(R)]!='SI'))return'';const v=R.d[c[0]]||'';
-    return `<label>${X(c[0])}`+(c[1]=='sel'?`<select data-i=${i}><option value="">—</option>${(c[0]=='Modelo'?modOpts(v):v&&!c[2].includes(v)?[...c[2],v]:c[2]).map(o=>`<option${v==o?' selected':''}>${X(o)}</option>`).join('')}${c[0]=='Modelo'?`<option value="${ADD}">＋ Añadir modelo…</option>`:''}</select>`:
+    return `<label>${X(lbl(c))}`+(c[1]=='sel'?`<select data-i=${i}><option value="">—</option>${(c[0]=='Modelo'?modOpts(v):v&&!c[2].includes(v)?[...c[2],v]:c[2]).map(o=>`<option${v==o?' selected':''}>${X(o)}</option>`).join('')}${c[0]=='Modelo'?`<option value="${ADD}">＋ Añadir modelo…</option>`:''}</select>`:
      c[1]=='gps'?`<div class=r><input style="flex:3" data-i=${i} value="${X(v)}" placeholder="lat, lon"><button type=button class=p onclick=coords()>GPS</button></div>`:c[1]=='area'?`<textarea rows=3 data-i=${i}>${X(v)}</textarea>`:`<input data-i=${i} type="${c[1]=='date'?'date':'text'}" value="${X(v)}">`)+`</label>`}).join('')+`</div>
    ${tipoDe(R)=='CR'?`<div class=c><button class=p onclick="go({v:'p',t:'${R.t}',g:${R.g},r:'${R.id}'})">${R.parte===crSig(R)?'Parte CR · ver o editar':'Rellenar parte CR'}</button></div>`:''}
    <div class=c><b>Fotos (${F.length})</b><div class=r><button class=p onclick=abrirCam()>Cámara</button><button class=p onclick="$('#gal').click()">Galería</button></div>
