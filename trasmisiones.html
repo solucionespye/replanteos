@@ -124,10 +124,15 @@ const privKey=r=>tipoDe(r)=='Poste'?PRIV:PRIV2;
 const viableOf=r=>r.d[tipoDe(r)=='Poste'?VIA:VIA2];
 async function cambiaTipo(v){R.tipo=v;let nm=0;
  if(v=='Poste'){const q=numAlt(R);if(q.num){R.num=q.num;R.alt=q.alt;R.p1=pnom(q.num,q.alt);R.nombre=R.p1+(R.p2?' (ID'+R.p2+')':'');nm=1}}
- else{const b=limpiaReg(R.p1??R.nombre).trim();if(b){R.p1='N'+b;R.nombre=R.p1+(R.p2?' (ID'+R.p2+')':'');delete R.num;delete R.alt;nm=1}}
- await put('r',R);if(nm){const tt=T.find(x=>x.id==R.t);if(tt)fs(()=>rawR(tt,R))}else fsDatos();draw()}
+ else{const b=limpiaReg(R.p1??R.nombre).trim();if(b){R.p1='N'+b;R.nombre=R.p1+(R.p2?' (ID'+R.p2+')':'');delete R.num;delete R.alt}}
+ nm=1;await put('r',R);if(nm){const tt=T.find(x=>x.id==R.t);if(tt)fs(()=>rawR(tt,R))}else fsDatos();draw()}
 const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* nombre completo del registro: POSTE MADERA N1234 (9C) · ARQUETA D N123 · CR N123 (se usa en carpetas, fotos e informe) */
+const RPFX=/^(POSTE|ARQ|CR)\b/i;
+const tpref=r=>{const t=tipoDe(r);return t=='Poste'?'POSTE'+(r.d['Tipo de poste']?' '+r.d['Tipo de poste']:''):t=='Arqueta'?'ARQUETA'+(r.d['Modelo']?' '+r.d['Modelo']:''):'CR'};
+const conTipo=(r,n)=>RPFX.test(n)?n:tpref(r)+' '+n;
+const rnom=r=>conTipo(r,r.nombre);
 const safe=s=>(s||'').replace(/[\\/:*?"<>|]/g,'_').trim()||'sin_nombre';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=s=>document.querySelector(s);
@@ -213,7 +218,7 @@ const OBS_NEG=/(propiedad\s+privada|no\s+existe|no\s+se\s+ha\s+podido\s+\w+|no\s
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),punto=s=>/[.!?]$/.test(s)?s:s+'.';
 /* devuelve null si el registro no tiene nada que contar; si no, un texto con **negritas** */
 function parrafo(r,nF){
- const d=r.d,po=tipoDe(r)=='Poste',lab=[r.p1??r.nombre,r.p2?'(ID '+r.p2+')':''].filter(Boolean).join(' '),cl=[],ex=[];
+ const d=r.d,po=tipoDe(r)=='Poste',lab=[conTipo(r,r.p1??r.nombre),r.p2?'(ID '+r.p2+')':''].filter(Boolean).join(' '),cl=[],ex=[];
  if(d[po?PRIV:PRIV2]=='SI')cl.push('se encuentra **en propiedad privada**'+(!po&&d[NOM]?' ('+d[NOM].trim()+')':''));
  if(viableOf(r)=='NO')cl.push('**no es viable el paso**');
  if(po&&d['Viable camión cesta']=='NO')cl.push('no es viable para camión cesta');
@@ -254,8 +259,8 @@ async function exportar(t,g){
  for(const gi of g==null?t.tramos.map((_,i)=>i):[g]){
   const tn=safe(t.tramos[gi]),rs=R.filter(r=>r.g==gi).sort((a,b)=>a.ts-b.ts),dir=`${base}/${tn}/`;
   files.push([dir+tn+'.xlsx',xlsx(rs,t)],[dir+'Informe_incidencias_'+tn+'.docx',docx(t,[[t.tramos[gi],rs]],F)]);
-  for(const r of rs){F.filter(f=>f.r==r.id).sort((a,b)=>a.ts-b.ts).forEach((f,i)=>files.push([dir+safe(r.nombre)+'/'+safe(r.nombre)+(i?'_'+(i+1):'')+'.jpg',f.b]));
-   if(tipoDe(r)=='CR'&&r.parte===crSig(r)){const pb=await get('c','parte_'+r.id);if(pb)files.push([dir+safe(r.nombre)+'/'+crNom(r),pb.b])}}
+  for(const r of rs){F.filter(f=>f.r==r.id).sort((a,b)=>a.ts-b.ts).forEach((f,i)=>files.push([dir+safe(rnom(r))+'/'+safe(rnom(r))+(i?'_'+(i+1):'')+'.jpg',f.b]));
+   if(tipoDe(r)=='CR'&&r.parte===crSig(r)){const pb=await get('c','parte_'+r.id);if(pb)files.push([dir+safe(rnom(r))+'/'+crNom(r),pb.b])}}
  }
  if(g==null)files.push([base+'/Informe_incidencias_'+base+'.docx',docx(t,t.tramos.map((n,i)=>[n,R.filter(r=>r.g==i).sort((a,b)=>a.ts-b.ts)]),F)]);
  const nm=base+(g==null?'':'_'+safe(t.tramos[g]))+'.zip',blob=await zip(files);
@@ -285,11 +290,11 @@ async function bannerFs(){
 const getDir=async(path,create=true)=>{let h=DIR;for(const n of path)h=await h.getDirectoryHandle(safe(n),{create});return h};
 async function escribe(h,name,data){const f=await h.getFileHandle(name,{create:true});const w=await f.createWritable();try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}}
 async function quita(path,name,rec){try{const h=await getDir(path,false);await h.removeEntry(name,{recursive:!!rec})}catch(e){if(e.name!=='NotFoundError')throw e}}
-const rutaR=(t,r)=>[t.nombre,t.tramos[r.g],r.nombre];
+const rutaR=(t,r)=>[t.nombre,t.tramos[r.g],rnom(r)];
 async function infoR(rid){const r=(await all('r')).find(x=>x.id==rid),t=r&&(await all('t')).find(x=>x.id==r.t);return t?{r,t}:null}
-function txtDatos(t,r){const L=['Trasmisión: '+t.nombre,'Tramo: '+t.tramos[r.g],'Registro: '+r.nombre];
+function txtDatos(t,r){const L=['Trasmisión: '+t.nombre,'Tramo: '+t.tramos[r.g],'Registro: '+rnom(r)];
  cols(r).forEach(c=>{const v=c[1]=='id'?(r.p1??r.nombre):c[1]=='idn'?(r.p2?'ID'+r.p2:''):c[1]=='tipo'?tipoDe(r):r.d[c[0]];if(v!=null&&v!=='')L.push(c[0]+': '+v)});return L.join('\r\n')+'\r\n'}
-function fnDe(r,F,f){if(f.fn)return f.fn;const u=new Set(F.map(x=>x.fn).filter(Boolean)),b=safe(r.nombre);for(let n=1;;n++){const c=b+(n>1?'_'+n:'')+'.jpg';if(!u.has(c)){f.fn=c;return c}}}
+function fnDe(r,F,f){if(f.fn)return f.fn;const u=new Set(F.map(x=>x.fn).filter(Boolean)),b=safe(rnom(r));for(let n=1;;n++){const c=b+(n>1?'_'+n:'')+'.jpg';if(!u.has(c)){f.fn=c;return c}}}
 /* ---- operaciones "crudas" (solo dentro de fs()) ---- */
 async function rawT(t){for(const tn of t.tramos)await getDir([t.nombre,tn])}
 async function rawFoto(r,F,f,h){const had=!f.fn,n=fnDe(r,F,f);let ok=false;
@@ -299,7 +304,7 @@ async function rawFoto(r,F,f,h){const had=!f.fn,n=fnDe(r,F,f);let ok=false;
 async function marcaDir(r,dir){const cur=(R&&R.id==r.id)?R:(await all('r')).find(x=>x.id==r.id);if(cur){cur.dir=dir;await put('r',cur)}}
 async function rawR(t,r){
  if(R&&R.id==r.id)r=R;
- const F=(await all('f')).filter(f=>f.r==r.id).sort((a,b)=>a.ts-b.ts),dir=safe(r.nombre),viejo=r.dir&&r.dir!==dir?r.dir:null;
+ const F=(await all('f')).filter(f=>f.r==r.id).sort((a,b)=>a.ts-b.ts),dir=safe(rnom(r)),viejo=r.dir&&r.dir!==dir?r.dir:null;
  if(viejo)F.forEach(f=>f.fn=null);
  const h=await getDir(rutaR(t,r));
  await escribe(h,'datos.txt',txtDatos(t,r));
@@ -570,7 +575,7 @@ async function nuevoReg(){const tipo=$('#rt').value,poste=tipo=='Poste',p2=$('#r
  const r={id:uid(),t:S.t,g:S.g,nombre:n,tipo,p1,p2,d,ts:Date.now()};if(poste){r.num=num;r.alt=alt}await put('r',r);{const tt=T.find(x=>x.id==S.t);if(tt)await fs(()=>rawR(tt,r))}go({v:'r',t:S.t,g:S.g,r:r.id})}
 function tipoForm(){const p=$('#rt').value=='Poste';$('#raw').style.display=p?'':'none';$('#rn').placeholder=p?'Número de poste':'Nombre / número de registro';$('#rn').value=p?limpiaNum($('#rn').value):limpiaReg($('#rn').value)}
 async function borrarR(){if(!confirm('¿Borrar registro y sus fotos?'))return;
- for(const f of(await all('f')).filter(f=>f.r==R.id))await del('f',f.id);await del('r',R.id);await del('c','parte_'+R.id);{const tb=T.find(x=>x.id==R.t);if(tb)fs(()=>quita([tb.nombre,tb.tramos[R.g]],R.dir||safe(R.nombre),true))}history.back()}
+ for(const f of(await all('f')).filter(f=>f.r==R.id))await del('f',f.id);await del('r',R.id);await del('c','parte_'+R.id);{const tb=T.find(x=>x.id==R.t);if(tb)fs(()=>quita([tb.nombre,tb.tramos[R.g]],R.dir||safe(rnom(R)),true))}history.back()}
 async function guardarR(){const a=document.activeElement;if(a&&a.blur)a.blur();await new Promise(r=>setTimeout(r,60));
  if(!(R.d[OBS]||'').trim())R.d[OBS]=SINC;
  await put('r',R);{const tt=T.find(x=>x.id==R.t);if(tt)fs(()=>rawR(tt,R))}history.back()}
@@ -629,7 +634,7 @@ async function drawI(){
    ${tipoDe(R)=='CR'?`<div class=c><button class=p onclick="go({v:'p',t:'${R.t}',g:${R.g},r:'${R.id}'})">${R.parte===crSig(R)?'Parte CR · ver o editar':'Rellenar parte CR'}</button></div>`:''}
    <div class=c><b>Fotos (${F.length})</b><div class=r><button class=p onclick=abrirCam()>Cámara</button><button class=p onclick="$('#gal').click()">Galería</button></div>
    <input id=cam type=file accept="image/*" capture=environment hidden onchange=addFoto(this)><input id=gal type=file accept="image/*" multiple hidden onchange=addFoto(this)>
-   <div class=g>${F.map((f,i)=>`<div class=ft><img src="${URL.createObjectURL(f.b)}" onclick="verFoto('${f.id}')"><button type=button class=fx aria-label="Borrar foto" onclick="delFoto('${f.id}')">✕</button>${X(R.nombre)}${i?'_'+(i+1):''}.jpg</div>`).join('')}</div></div>
+   <div class=g>${F.map((f,i)=>`<div class=ft><img src="${URL.createObjectURL(f.b)}" onclick="verFoto('${f.id}')"><button type=button class=fx aria-label="Borrar foto" onclick="delFoto('${f.id}')">✕</button>${X(rnom(R))}${i?'_'+(i+1):''}.jpg</div>`).join('')}</div></div>
    <div class=r><button class=d onclick=borrarR()>Borrar registro</button><button class=s onclick=guardarR()>Guardar registro</button></div>`;
  }
 }
@@ -638,10 +643,12 @@ const SINMAY=['date','file','number','hidden','checkbox','radio','password','ema
 const esTxt=e=>e&&(e.tagName=='TEXTAREA'||(e.tagName=='INPUT'&&!SINMAY.includes((e.type||'text').toLowerCase())));
 document.addEventListener('focusin',e=>{if(esTxt(e.target)){e.target.setAttribute('autocapitalize','characters');e.target.setAttribute('autocorrect','off')}},true);
 document.addEventListener('input',e=>{const t=e.target;if(!esTxt(t)||e.isComposing)return;const u=t.value.toUpperCase();if(u!==t.value){const a=t.selectionStart,b=t.selectionEnd;t.value=u;try{t.setSelectionRange(a,b)}catch(_){}}},true);
+/* al cambiar el tipo de poste o el modelo cambia el nombre: se renombran la carpeta y las fotos en el móvil */
+const renCarp=()=>{const r=R,tt=T.find(x=>x.id==r.t);if(tt)fs(()=>rawR(tt,r))};
 $('#m').oninput=$('#m').onchange=e=>{const k0=e.target.dataset.k;if(k0&&R){R.d[CRK[k0]]=e.target.value;if(e.type=='change'&&(k0=='t1'||k0=='t2'))crRecuerda(e.target.value);put('r',R);const st=$('#crst');if(st)st.textContent=R.parte===crSig(R)?'Parte generado y al día':crFalta(R)?'Faltan datos por rellenar':'Datos completos: pulsa Aceptar para generar el parte y dar la CR por completa';return}const i=e.target.dataset.i;if(i!=null&&R){const k=cols(R)[i][0];let val=e.target.value;
  if(val==ADD){if(e.type!='change')return;const n=(prompt('Modelo (solo para esta arqueta):')||'').trim().toUpperCase();if(!n){e.target.value=R.d[k]||'';return}
-  val=n;R.d[k]=val;put('r',R);fsDatos();draw();return}
- R.d[k]=val;put('r',R);fsDatos();if(k==privKey(R))draw()}};
+  val=n;R.d[k]=val;put('r',R);renCarp();draw();return}
+ R.d[k]=val;put('r',R);if(k=='Tipo de poste'||k=='Modelo'){renCarp();draw()}else fsDatos();if(k==privKey(R))draw()}};
 try{history.replaceState(S,'')}catch(e){}
 draw();
 navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
