@@ -288,8 +288,11 @@ function drawFs(){const b=$('#fsb');if(!b)return;let c='no',t;
 async function bannerFs(){
  if(!FS)return alert('Este navegador no permite que una página web cree carpetas en el móvil, así que todo se guarda solo dentro del navegador. Usa «Exportar ZIP» para sacar copias.');
  if(PERM)return syncAll();await carpeta()}
-const getDir=async(path,create=true)=>{let h=DIR;for(const n of path)h=await h.getDirectoryHandle(safe(n),{create});return h};
-async function escribe(h,name,data){const f=await h.getFileHandle(name,{create:true});const w=await f.createWritable();try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}}
+/* si falla, el error dice qué carpeta o archivo es */
+function conRuta(e,ruta,esperaba){if(e&&e.name==='TypeMismatchError'){const x=new Error('en «'+ruta+'» debería haber '+(esperaba=='dir'?'una carpeta y hay un archivo':'un archivo y hay una carpeta')+'. Renómbralo en el móvil');x.name='Nombre repetido';return x}return e}
+const RUTAS=new WeakMap();
+const getDir=async(path,create=true)=>{let h=DIR,ruta='';for(const n of path){ruta+=(ruta?'/':'')+safe(n);try{h=await h.getDirectoryHandle(safe(n),{create})}catch(e){throw conRuta(e,ruta,'dir')}RUTAS.set(h,ruta)}return h};
+async function escribe(h,name,data){let f;try{f=await h.getFileHandle(name,{create:true})}catch(e){throw conRuta(e,(RUTAS.get(h)?RUTAS.get(h)+'/':'')+name,'file')}const w=await f.createWritable();try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}}
 async function quita(path,name,rec){try{const h=await getDir(path,false);await h.removeEntry(name,{recursive:!!rec})}catch(e){if(e.name!=='NotFoundError')throw e}}
 const rutaR=(t,r)=>[t.nombre,t.tramos[r.g],rnom(r)];
 async function infoR(rid){const r=(await all('r')).find(x=>x.id==rid),t=r&&(await all('t')).find(x=>x.id==r.t);return t?{r,t}:null}
@@ -320,7 +323,10 @@ async function fsFoto(rid,id){if(!PERM)return;const i=await infoR(rid);if(!i)ret
 async function fsBorraFoto(f){if(!PERM||!f.fn)return;const i=await infoR(f.r);if(i)await fs(()=>quita(rutaR(i.t,i.r),f.fn))}
 function fsDatos(){if(!PERM||!R)return;clearTimeout(FD);const r=R;FD=setTimeout(()=>{const t=T.find(x=>x.id==r.t);if(t)fs(async()=>escribe(await getDir(rutaR(t,r)),'datos.txt',txtDatos(t,r)))},900)}
 async function syncAll(){if(!PERM)return;SYNC=true;drawFs();
- await fs(async()=>{const Rs=await all('r'),Ts=await all('t');for(const t of Ts){await rawT(t);for(const r of Rs.filter(x=>x.t==t.id))await rawR(t,r)}});
+ /* un fallo en una carpeta o registro no impide guardar los demás; al final se avisa del primero */
+ await fs(async()=>{const Rs=await all('r'),Ts=await all('t'),E=[],intenta=async f=>{try{await f()}catch(e){if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError'))throw e;console.warn('carpeta',e);E.push(e)}};
+  for(const t of Ts){for(const tn of t.tramos)await intenta(()=>getDir([t.nombre,tn]));for(const r of Rs.filter(x=>x.t==t.id))await intenta(()=>rawR(t,r))}
+  if(E.length)throw E[0]});
  SYNC=false;NEEDSYNC=false;drawFs()}
 async function nuevaCarpeta(){try{const d=await showDirectoryPicker({mode:'readwrite',startIn:'documents'});DIR=d;await put('c',{id:'dir',h:d});PERM=true;FSERR='';SY='';await syncAll()}
  catch(e){if(e.name!=='AbortError')alert('No se pudo usar esa carpeta ('+(e.message||e.name)+'). Crea una carpeta nueva, por ejemplo «Trasmisiones», y elígela.')}
