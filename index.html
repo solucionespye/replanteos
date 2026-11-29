@@ -870,6 +870,7 @@ setTimeout(window.hideIntro, 15000);
  <button class="nv" data-nav="asignar" id="nav-asignar" style="display:none">Asignar<span class="cnt" id="badge-asignar"></span></button>
  <button class="nv" data-nav="asignadas" id="nav-asignadas" style="display:none">Asignadas<span class="dot-new" id="dot-asignadas" hidden></span></button>
  <button class="nv" data-nav="descargas">Plantillas</button>
+ <div class="nav-h" id="nav-h-herr">Herramientas</div>
  <button class="nv" data-nav="trasmisiones" id="nav-trasmisiones" style="display:none">Trasmisiones</button>
  <button class="nv" data-nav="dietas" id="nav-dietas" style="display:none">Dietas</button>
  <button class="nv" data-nav="automacro" id="nav-automacro" style="display:none">AutoMacro</button>
@@ -1505,6 +1506,7 @@ setTimeout(window.hideIntro, 15000);
       if(!canUseTrasmisiones()) $('trasmisiones-frame').removeAttribute('src');
       $('nav-automacro').style.display=canUseAutomacro() ? '' : 'none';
       if(!canUseAutomacro()) $('automacro-frame').removeAttribute('src');
+      $('nav-h-herr').style.display=(canUseTrasmisiones()||canUseDietas()||canUseAutomacro()||isSuperadmin()) ? '' : 'none';
       $('nav-asignar').style.display=isGestor() ? '' : 'none';
       $('nav-bolsa').style.display='none';   // la bolsa ya no se usa en el perfil técnico
       $('nav-asignadas').style.display=isTecnicoRol() ? '' : 'none';
