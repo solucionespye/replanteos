@@ -522,8 +522,10 @@ async function pdfExporta(auto){const A=PA;if(!A)return;const{PDFDocument,Standa
  /* siempre el mismo archivo dentro de la carpeta de la trasmisión: se sobrescribe con todos los postes colocados hasta ahora */
  const b=new Blob([await d.save()],{type:'application/pdf'}),nm=safe(A.name)+'_anotado.pdf',gd=await fs(async()=>escribe(await getDir([A.t.nombre]),nm,b));
  A.dirty=0;if(!auto){save(b,nm);$('#pdf-st').textContent='Listo: '+nm+(gd?' · guardado también en la carpeta de la trasmisión':'')}}
-function pdfTap(x,y){const A=PA;if(!A)return;const el=document.elementFromPoint(x,y);
- if(A.sel==null){const bb=el&&el.closest&&el.closest('.bb');if(bb){A.sel=+bb.dataset.k;pinta();$('#pdf-st').textContent='Seleccionado: '+A.it[A.sel].r.nombre+' — pulsa Quitar, o toca el plano para recolocarlo'}return}
+function selBB(k){const A=PA;if(!A||!A.it[k])return;A.sel=k;pinta();$('#pdf-st').textContent='Seleccionado: '+A.it[k].r.nombre+' — pulsa Quitar, o toca el plano para recolocarlo'}
+function pdfTap(x,y){const A=PA;if(!A)return;const el=document.elementFromPoint(x,y),bb=el&&el.closest&&el.closest('.bb');
+ if(bb&&(A.sel==null||A.it[A.sel].ax!=null)){selBB(+bb.dataset.k);return}
+ if(A.sel==null)return;
  const sv=el&&el.closest&&el.closest('svg[data-p]');if(!sv)return;
  const pi=+sv.dataset.p,b=sv.getBoundingClientRect(),g=A.pg[pi],i=A.it[A.sel];
  if(A.pr.rm)delete A.pr.rm[i.r.id];i.pg=pi;i.ax=(x-b.left)*g.vw/b.width;i.ay=(y-b.top)*g.vh/b.height;i.dx=A.z;i.dy=-(i.h+A.z*2);A.sel=null;pinta();guarda();
@@ -542,10 +544,10 @@ function pdfQuitar(){const A=PA;if(!A||A.sel==null)return;const i=A.it[A.sel];if
   else G={t:'pan',x:e.clientX,y:e.clientY,sl:bx.scrollLeft,st:bx.scrollTop,moved:0,t0:Date.now(),s:[]}};
  bx.onpointermove=e=>{if(!PA||!PT.has(e.pointerId))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!G)return;
   if(G.t=='pinch'){if(PT.size<2)return;const[a,b]=[...PT.values()];zoomAt(G.z0*Math.hypot(a.x-b.x,a.y-b.y)/G.d0,(a.x+b.x)/2,(a.y+b.y)/2,G)}
-  else if(G.t=='drag'){const d=PA.drag;d.i.dx=d.dx+(e.clientX-d.x)*d.k;d.i.dy=d.dy+(e.clientY-d.y)*d.k;pinta()}
+  else if(G.t=='drag'){const d=PA.drag;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>4)d.moved=1;if(d.moved){d.i.dx=d.dx+(e.clientX-d.x)*d.k;d.i.dy=d.dy+(e.clientY-d.y)*d.k;pinta()}}
   else if(G.t=='pan'){const dx=e.clientX-G.x,dy=e.clientY-G.y;if(!G.moved&&Math.hypot(dx,dy)>8)G.moved=1;if(G.moved){bx.scrollLeft=G.sl-dx;bx.scrollTop=G.st-dy;const t=Date.now();G.s.push({t,x:e.clientX,y:e.clientY});G.s=G.s.filter(p=>t-p.t<100)}}};
  bx.onpointerup=bx.onpointercancel=e=>{if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);const g=G;
-  if(g&&g.t=='drag'){if(PA){PA.drag=null;guarda()}G=null}
+  if(g&&g.t=='drag'){if(PA){const d=PA.drag;PA.drag=null;if(d&&!d.moved&&e.type=='pointerup')selBB(PA.it.indexOf(d.i));else guarda()}G=null}
   else if(g&&g.t=='pan'){G=null;if(!g.moved&&Date.now()-g.t0<700&&e.type=='pointerup')pdfTap(e.clientX,e.clientY);else if(g.moved&&e.pointerType=='touch')mom(g)}
   else if(g&&g.t=='pinch'){G={t:'none'};detalle()}
   if(!PT.size)G=null};
