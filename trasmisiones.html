@@ -269,25 +269,29 @@ async function exportar(t,g){
 }
 
 /* ---------- carpeta del móvil y envío ---------- */
-let NEEDSYNC=true,DIR=null,PERM=false,LAST=null,FQ=Promise.resolve(),SYNC=false,FSERR='',SY='',ASKED=false,FD=0;
+let NEEDSYNC=true,DIR=null,PERM=false,LAST=null,FQ=Promise.resolve(),SYNC=false,FSERR='',SY='',ASKED=false,FD=0,GONE=false;
 const FS=!!window.showDirectoryPicker;
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 async function dirOK(ask){if(!DIR){PERM=false;drawFs();return false}try{let p=await DIR.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await DIR.requestPermission({mode:'readwrite'});PERM=p==='granted'}catch(e){PERM=false}if(!PERM)NEEDSYNC=true;drawFs();return PERM}
 function fsFail(e){console.warn('carpeta',e);FSERR=(e&&e.name||'Error')+(e&&e.message?': '+e.message:'');if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError')){PERM=false;NEEDSYNC=true}drawFs()}
 /* todas las operaciones sobre la carpeta van en cola, de una en una */
-function fs(f,ms=30000){if(!PERM)return Promise.resolve(false);const p=FQ.then(async()=>{try{await Promise.race([f(),new Promise((_,j)=>setTimeout(()=>j(new Error('tiempo agotado')),ms))]);FSERR='';SY=hora();drawFs();return true}catch(e){fsFail(e);return false}});FQ=p;return p}
+/* la carpeta elegida puede haberse borrado o renombrado desde fuera: se comprueba antes de guardar y al volver a la app */
+async function chkRoot(){if(!DIR||!PERM)return true;try{await DIR.values().next();GONE=false}catch(e){if(e&&e.name=='NotFoundError')GONE=true}drawFs();return !GONE}
+addEventListener('focus',()=>{chkRoot()});
+function fs(f,ms=30000){if(!PERM)return Promise.resolve(false);const p=FQ.then(async()=>{if(!await chkRoot())return false;try{await Promise.race([f(),new Promise((_,j)=>setTimeout(()=>j(new Error('tiempo agotado')),ms))]);FSERR='';SY=hora();drawFs();return true}catch(e){fsFail(e);return false}});FQ=p;return p}
 /* Si el permiso de la carpeta caducó, se pide de nuevo en el mismo toque y se sincroniza: así la carpeta del tramo se crea al momento, sin recargar la app */
 async function fsAsegura(){if(!DIR)return false;try{if(PERM&&(await DIR.queryPermission({mode:'readwrite'}))!=='granted')PERM=false}catch(e){PERM=false}if(!PERM){if(await dirOK(true))await syncAll()}return PERM}
 function drawFs(){const b=$('#fsb');if(!b)return;let c='no',t;
  if(!FS)t='Este navegador no deja crear carpetas en el móvil: los datos solo están dentro del navegador. Exporta el ZIP a menudo. (Toca para más info)';
  else if(!DIR)t='Toca aquí y elige la carpeta del móvil donde se guardarán los proyectos';
  else if(!PERM){c='wa';t='Carpeta «'+DIR.name+'» sin permiso. Toca aquí para reactivarla'}
+ else if(GONE){t='La carpeta «'+DIR.name+'» ya no existe o ha cambiado de nombre. Nada se está guardando en ella. Toca aquí para elegir otra carpeta'}
  else if(SYNC||NEEDSYNC){c='sy';t='Sincronizando con «'+DIR.name+'»…'}
- else{c='ok';t='Guardando en «'+DIR.name+'»'+(SY?' · guardado '+SY:' · toca para sincronizar')+(FSERR?' · '+FSERR:'')}
+ else{c=FSERR?'no':'ok';t='Guardando en «'+DIR.name+'»'+(SY?' · guardado '+SY:' · toca para sincronizar')+(FSERR?' · '+FSERR:'')}
  b.className=c;b.textContent=t}
 async function bannerFs(){
  if(!FS)return alert('Este navegador no permite que una página web cree carpetas en el móvil, así que todo se guarda solo dentro del navegador. Usa «Exportar ZIP» para sacar copias.');
- if(PERM)return syncAll();await carpeta()}
+ if(GONE)return nuevaCarpeta();if(PERM)return syncAll();await carpeta()}
 /* si falla, el error dice qué carpeta o archivo es */
 function conRuta(e,ruta,esperaba){if(e&&e.name==='TypeMismatchError'){const x=new Error('en «'+ruta+'» debería haber '+(esperaba=='dir'?'una carpeta y hay un archivo':'un archivo y hay una carpeta')+'. Renómbralo en el móvil');x.name='Nombre repetido';return x}return e}
 const RUTAS=new WeakMap();
@@ -328,7 +332,7 @@ async function syncAll(){if(!PERM)return;SYNC=true;drawFs();
   for(const t of Ts){for(const tn of t.tramos)await intenta(()=>getDir([t.nombre,tn]));for(const r of Rs.filter(x=>x.t==t.id))await intenta(()=>rawR(t,r))}
   if(E.length)throw E[0]});
  SYNC=false;NEEDSYNC=false;drawFs()}
-async function nuevaCarpeta(){try{const d=await showDirectoryPicker({mode:'readwrite',startIn:'documents'});DIR=d;await put('c',{id:'dir',h:d});PERM=true;FSERR='';SY='';await syncAll()}
+async function nuevaCarpeta(){try{const d=await showDirectoryPicker({mode:'readwrite',startIn:'documents'});DIR=d;await put('c',{id:'dir',h:d});PERM=true;GONE=false;FSERR='';SY='';await syncAll()}
  catch(e){if(e.name!=='AbortError')alert('No se pudo usar esa carpeta ('+(e.message||e.name)+'). Crea una carpeta nueva, por ejemplo «Trasmisiones», y elígela.')}
  drawFs();draw()}
 async function carpeta(){if(DIR&&!PERM){if(await dirOK(true))await syncAll();draw()}else await nuevaCarpeta()}
