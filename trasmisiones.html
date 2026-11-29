@@ -441,7 +441,7 @@ const mas8=r=>tipoDe(r)=='Poste'&&r.d[ALT]=='SI';
 const motB=r=>[...(mas8(r)?['POSTE DE MAS DE 8MTRS']:[]),...motivos(r).filter(m=>m!='Poste en altura (>8 m)'&&m!='Solicitud a conservación')];
 /* nombre en el bocadillo: POSTE + número; arqueta = ARQ + modelo + número; CR = CR + número */
 const bnom=r=>{const t=tipoDe(r);if(/^(POSTE|ARQ|CR)\b/i.test(r.nombre))return r.nombre;if(t=='Poste')return 'POSTE '+r.nombre;return (t=='Arqueta'?'ARQ'+(r.d['Modelo']?' '+r.d['Modelo']:''):'CR')+' '+r.nombre};
-const ptxt=r=>san(bnom(r)+': '+[motB(r).join('; '),obsT(r)].filter(Boolean).join(' - '));
+const ptxt=r=>{const m=[motB(r).join('; '),obsT(r)].filter(Boolean).join(' - ');return san(bnom(r)+(m?': '+m:''))};
 /* en IndexedDB (almacén 'c'): 'pdf_<id>' = el PDF original; 'pl_<id>' = bocadillos ya colocados {registro:{pg,ax,ay,dx,dy}} y tamaño */
 const pdfK=t=>'pdf_'+t.id,plK=t=>'pl_'+t.id;
 let PA=null,PDFREQ=null;
@@ -454,7 +454,7 @@ function bsh(i){const{ax,ay,w,h,p:r}=i,bx=ax+i.dx,by=ay+i.dy,tw=Math.min(w,h)*.2
  if(sd=='b'){L(tx+tw,by+h);L(ax,ay);L(tx-tw,by+h)}L(bx+r,by+h);Q(bx,by+h,bx,by+h-r);
  if(sd=='l'){L(bx,ty+tw);L(ax,ay);L(bx,ty-tw)}L(bx,by+r);Q(bx,by,bx+r,by);M.push(['Z']);return M}
 const ser=(M,f)=>M.map(c=>{let o=c[0];for(let k=1;k<c.length;k+=2)o+=' '+f(c[k],c[k+1]).join(' ');return o}).join(' ');
-function chips(){const A=PA;$('#pdf-chips').innerHTML=A.it.map((i,k)=>(A.all||!i.old)?`<button data-c="${k}" class="${A.sel===k?'p':''}">${X(bnom(i.r))}</button>`:'').join('');{const s=A.it[A.sel];$('#pdf-del').disabled=!(s&&s.ax!=null)}}
+function chips(){const A=PA;$('#pdf-chips').innerHTML=A.it.map((i,k)=>(A.all||i.ax==null||A.sel===k)?`<button data-c="${k}" class="${A.sel===k?'p':''}">${X(bnom(i.r))}</button>`:'').join('');{const s=A.it[A.sel];$('#pdf-del').disabled=!(s&&s.ax!=null)}}
 function pinta(){const z=PA.z;PA.pg.forEach((g,pi)=>{g.svg.innerHTML=PA.it.map((i,k)=>i.ax==null||i.pg!==pi?'':`<g class="bb" data-k="${k}"><path d="${ser(bsh(i),(x,y)=>[x,y])}" fill="#fff5b8" stroke="${PA.sel===k?'#1a5fd0':'#c4181c'}" stroke-width="${PA.sel===k?z*.16:z*.08}"/><circle cx="${i.ax}" cy="${i.ay}" r="${z*.45}" fill="none" stroke="#c4181c" stroke-width="${z*.12}"/>`+
   i.L.map((l,n)=>`<text x="${i.ax+i.dx+i.p}" y="${i.ay+i.dy+i.p+z*(1.25*n+.95)}" font-size="${z}" font-family="Helvetica,Arial" fill="#1a1a1a">${X(l)}</text>`).join('')+'</g>').join('')});
  chips()}
@@ -469,7 +469,7 @@ async function cargaPdf(t,rec,gf){const box=$('#pdf-pages'),st=$('#pdf-st');
  try{if(!window.PDFLib)await js(LIB);if(!window.pdfjsLib){await js(PDFJS+'.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'.worker.min.js'}
   const bytes=new Uint8Array(await rec.b.arrayBuffer()),doc=await pdfjsLib.getDocument({data:bytes.slice()}).promise,f=await(await PDFLib.PDFDocument.create()).embedFont(PDFLib.StandardFonts.Helvetica),
    pr=(await get('c',plK(t)))||{id:plK(t),pl:{},z:0},ok=r=>pr.pl[r.id]&&pr.pl[r.id].pg<doc.numPages,
-   rs=(await all('r')).filter(r=>r.t==t.id&&(ok(r)||(cand(r)&&(gf==null||r.g==gf)))).sort((a,b)=>a.g-b.g||a.ts-b.ts);
+   rs=(await all('r')).filter(r=>r.t==t.id&&(ok(r)||gf==null||r.g==gf)).sort((a,b)=>a.g-b.g||a.ts-b.ts);
   PA={t,pr,name:rec.name,bytes,f,pg:[],sel:null,zm:1,z:pr.z||8,all:0,dirty:0,it:rs.map(r=>{const p=ok(r)&&pr.pl[r.id];return p?{r,txt:ptxt(r),pg:p.pg,ax:p.ax,ay:p.ay,dx:p.dx,dy:p.dy,n:1,old:1}:{r,txt:ptxt(r),pg:0,ax:null,n:0}}),RQ:Promise.resolve()};
   PA.io=new IntersectionObserver(es=>es.forEach(e=>{const g=PA&&PA.pg[+e.target.dataset.p];if(!g)return;if(e.isIntersecting){pdfRender(g);detalle()}else{g.cv.width=g.cv.height=0;g.done=false;if(g.dc){g.dc.remove();g.dc=null}}}),{root:box,rootMargin:'800px 0px'});
   for(let n=1;n<=doc.numPages;n++){st.textContent='Leyendo página '+n+' de '+doc.numPages+'…';
@@ -478,14 +478,10 @@ async function cargaPdf(t,rec,gf){const box=$('#pdf-pages'),st=$('#pdf-st');
    const tc=await p.getTextContent(),tx=tc.items.filter(e=>e.str.trim()).map(e=>{const[a,b,,,x0,y0]=e.transform,m=Math.hypot(a,b)||1,[x,y]=vp.convertToViewportPoint(x0+(a*e.width/2-b*e.height/2)/m,y0+(b*e.width/2+a*e.height/2)/m);return{u:e.str.toUpperCase(),s:norm(e.str),x,y}});
    PA.pg.push({p,vw:vp.width,vh:vp.height,cv:w.firstChild,svg:w.lastChild,vp,tx,dc:null,dt:0});PA.io.observe(w)}
   if(!pr.z)PA.z=Math.max(6,Math.min(16,PA.pg[0].vw/95));
-  /* solo se buscan en el plano los postes nuevos; los ya colocados se dejan como están */
-  PA.it.forEach(i=>{if(!i.old&&!(PA.pr.rm&&PA.pr.rm[i.r.id])){const id=(i.r.p2||'').replace(/\D/g,''),key=norm(i.r.p1||i.r.nombre),esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),
-    re=id?new RegExp('(^|\\D)'+id+'(\\D|$)'):new RegExp('(^|[^A-Z0-9])'+esc(key)+'($|[^A-Z0-9])'),H=[];
-   PA.pg.forEach((g,pi)=>g.tx.forEach(e=>{if(re.test(id?e.u:e.s))H.push({pi,e})}));i.n=H.length;if(H[0]){i.pg=H[0].pi;i.ax=H[0].e.x;i.ay=H[0].e.y}
-   lay(i);i.dx=PA.z;i.dy=-(i.h+PA.z*2)}else lay(i)});
-  const nu=PA.it.filter(i=>!i.old),sin=nu.filter(i=>i.ax==null).length,mu=nu.filter(i=>i.n>1).length,ya=PA.it.length-nu.length;
-  if(nu.some(i=>i.ax!=null))await guarda();
-  st.textContent=(nu.length?`${nu.length-sin} de ${nu.length} postes nuevos localizados`+(mu?` (${mu} con varias coincidencias: revísalos)`:'')+'. '+(sin?'Toca un poste marcado y luego el poste en el plano. ':''):'No hay postes nuevos por colocar. ')+(ya?ya+' ya colocados se mantienen. ':'')+'Pellizca para hacer zoom.';pinta();detalle()}
+  /* sin búsqueda automática: el usuario elige cada registro de la lista y toca en el plano dónde colocarlo */
+  PA.it.forEach(i=>{lay(i);if(!i.old){i.dx=PA.z;i.dy=-(i.h+PA.z*2)}});
+  const ya=PA.it.filter(i=>i.old).length,pend=PA.it.length-ya;
+  st.textContent=(pend?'Elige un registro de la lista y toca en el plano dónde colocar su bocadillo. ':'No hay registros por colocar. ')+(ya?ya+' ya colocados se mantienen (botón Todos para verlos). ':'')+'Pellizca para hacer zoom.';pinta();detalle()}
  catch(e){console.error(e);st.textContent='Error: '+(e.message||e)}}
 function pdfRender(g){if(!PA||g.done||g.busy)return;g.busy=true;const A=PA;A.RQ=A.RQ.then(async()=>{try{const v=g.p.getViewport({scale:Math.min(1.5,1600/g.vw)});g.cv.width=v.width;g.cv.height=v.height;await g.p.render({canvasContext:g.cv.getContext('2d'),viewport:v}).promise;g.done=true}catch(e){console.warn(e)}g.busy=false})}
 /* nitidez con zoom: además del plano completo a baja resolución, se dibuja a resolución real solo la parte visible de cada página */
@@ -530,8 +526,8 @@ function pdfTap(x,y){const A=PA;if(!A)return;const el=document.elementFromPoint(
  if(A.sel==null){const bb=el&&el.closest&&el.closest('.bb');if(bb){A.sel=+bb.dataset.k;pinta();$('#pdf-st').textContent='Seleccionado: '+A.it[A.sel].r.nombre+' — pulsa Quitar, o toca el plano para recolocarlo'}return}
  const sv=el&&el.closest&&el.closest('svg[data-p]');if(!sv)return;
  const pi=+sv.dataset.p,b=sv.getBoundingClientRect(),g=A.pg[pi],i=A.it[A.sel];
- if(A.pr.rm)delete A.pr.rm[i.r.id];i.pg=pi;i.ax=(x-b.left)*g.vw/b.width;i.ay=(y-b.top)*g.vh/b.height;i.dx=A.z;i.dy=-(i.h+A.z*2);A.sel=A.it.findIndex(q=>q.ax==null);if(A.sel<0)A.sel=null;pinta();guarda();
- $('#pdf-st').textContent=A.sel!=null?'Siguiente: '+A.it[A.sel].r.nombre+' — toca su poste en el plano':'Todos colocados. Pulsa PDF (también se guarda solo al cerrar)'}
+ if(A.pr.rm)delete A.pr.rm[i.r.id];i.pg=pi;i.ax=(x-b.left)*g.vw/b.width;i.ay=(y-b.top)*g.vh/b.height;i.dx=A.z;i.dy=-(i.h+A.z*2);A.sel=null;pinta();guarda();
+ $('#pdf-st').textContent='Colocado: '+i.r.nombre+'. Elige el siguiente registro de la lista (el PDF se guarda solo al cerrar)'}
 /* quita el bocadillo seleccionado para poder colocarlo de nuevo; se guarda como «quitado» para que no se recoloque solo al reabrir el plano */
 function pdfQuitar(){const A=PA;if(!A||A.sel==null)return;const i=A.it[A.sel];if(!i||i.ax==null)return;
  i.ax=null;i.ay=null;i.pg=0;i.n=0;i.old=0;(A.pr.rm=A.pr.rm||{})[i.r.id]=1;pinta();guarda();
