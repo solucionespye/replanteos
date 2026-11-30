@@ -269,11 +269,11 @@ async function exportar(t,g){
 }
 
 /* ---------- carpeta del móvil y envío ---------- */
-let NEEDSYNC=true,DIR=null,PERM=false,LAST=null,FQ=Promise.resolve(),SYNC=false,FSERR='',SY='',ASKED=false,FD=0,GONE=false;
+let NEEDSYNC=true,DIR=null,PERM=false,LAST=null,FQ=Promise.resolve(),SYNC=false,FSERR='',SY='',ASKED=false,FD=0,GONE=false,OP='';
 const FS=!!window.showDirectoryPicker;
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 async function dirOK(ask){if(!DIR){PERM=false;drawFs();return false}try{let p=await DIR.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await DIR.requestPermission({mode:'readwrite'});PERM=p==='granted'}catch(e){PERM=false}if(!PERM)NEEDSYNC=true;drawFs();return PERM}
-function fsFail(e){console.warn('carpeta',e);FSERR=(e&&e.name||'Error')+(e&&e.message?': '+e.message:'');if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError')){PERM=false;NEEDSYNC=true}drawFs()}
+function fsFail(e){console.warn('carpeta',e);FSERR=(e&&e.name||'Error')+(e&&e.message?': '+e.message:'');if(e&&e.name=='TypeMismatchError'&&OP)FSERR+=' ['+OP+']';if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError')){PERM=false;NEEDSYNC=true}drawFs()}
 /* todas las operaciones sobre la carpeta van en cola, de una en una */
 /* la carpeta elegida puede haberse borrado o renombrado desde fuera: se comprueba antes de guardar y al volver a la app */
 async function chkRoot(){if(!DIR||!PERM)return true;try{await DIR.values().next();GONE=false}catch(e){if(e&&e.name=='NotFoundError')GONE=true}drawFs();return !GONE}
@@ -295,9 +295,25 @@ async function bannerFs(){
 /* si falla, el error dice qué carpeta o archivo es */
 function conRuta(e,ruta,esperaba){if(e&&e.name==='TypeMismatchError'){const x=new Error('en «'+ruta+'» debería haber '+(esperaba=='dir'?'una carpeta y hay un archivo':'un archivo y hay una carpeta')+'. Renómbralo en el móvil');x.name='Nombre repetido';return x}return e}
 const RUTAS=new WeakMap();
-const getDir=async(path,create=true)=>{let h=DIR,ruta='';for(const n of path){ruta+=(ruta?'/':'')+safe(n);try{h=await h.getDirectoryHandle(safe(n),{create})}catch(e){throw conRuta(e,ruta,'dir')}RUTAS.set(h,ruta)}return h};
-async function escribe(h,name,data){let f;try{f=await h.getFileHandle(name,{create:true})}catch(e){throw conRuta(e,(RUTAS.get(h)?RUTAS.get(h)+'/':'')+name,'file')}const w=await f.createWritable();try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}}
-async function quita(path,name,rec){try{const h=await getDir(path,false);await h.removeEntry(name,{recursive:!!rec})}catch(e){if(e.name!=='NotFoundError')throw e}}
+const getDir=async(path,create=true)=>{OP='carpeta «'+path.map(safe).join('/')+'»';let h=DIR,ruta='';for(const n of path){ruta+=(ruta?'/':'')+safe(n);try{h=await h.getDirectoryHandle(safe(n),{create})}catch(e){throw conRuta(e,ruta,'dir')}RUTAS.set(h,ruta)}return h};
+async function escribe(h,name,data){const ruta=(RUTAS.get(h)?RUTAS.get(h)+'/':'')+name;OP='escribir «'+ruta+'»';
+ /* si el móvil rechaza el archivo (TypeMismatchError al crearlo o abrirlo para escribir), se borra la entrada y se reintenta una vez */
+ for(let i=0;i<2;i++){let f,w;
+  try{f=await h.getFileHandle(name,{create:true})}catch(e){if(i==0&&e.name==='TypeMismatchError'){try{const x=await h.getDirectoryHandle(name);if(!(await x.values().next()).value)await h.removeEntry(name)}catch(_){}continue}throw conRuta(e,ruta,'file')}
+  try{w=await f.createWritable();await w.write(data);await w.close();return}
+  catch(e){try{w&&await w.abort()}catch(_){}
+   if(i==0){try{await h.removeEntry(name)}catch(_){}continue}
+   if(e&&e.name==='TypeMismatchError'){const x=new Error('no se pudo escribir «'+ruta+'» en el móvil ('+e.message+')');x.name='Error al escribir';throw x}
+   throw e}}}
+/* Borrar: en algunos móviles removeEntry(recursive) falla con TypeMismatchError. Se vacía a mano y, si aun así no se puede, se ignora (el borrado nunca debe impedir guardar) */
+async function vacia(d){for await(const [n,eh] of d.entries()){if(eh.kind==='directory'){await vacia(eh);await d.removeEntry(n)}else await d.removeEntry(n)}}
+async function quita(path,name,rec){OP='borrar «'+[...path,name].join('/')+'»';
+ try{const h=await getDir(path,false);
+  try{await h.removeEntry(name,{recursive:!!rec})}
+  catch(e){if(e.name==='NotFoundError')return;
+   try{const s=await h.getDirectoryHandle(name);await vacia(s);await h.removeEntry(name)}
+   catch(e2){if(e2.name==='NotFoundError')return;console.warn('no se pudo borrar',name,e2)}}}
+ catch(e){if(e.name!=='NotFoundError'&&e.name!=='Nombre repetido'&&e.name!=='TypeMismatchError')throw e}}
 const rutaR=(t,r)=>[t.nombre,t.tramos[r.g],rnom(r)];
 async function infoR(rid){const r=(await all('r')).find(x=>x.id==rid),t=r&&(await all('t')).find(x=>x.id==r.t);return t?{r,t}:null}
 function txtDatos(t,r){const L=['Trasmisión: '+t.nombre,'Tramo: '+t.tramos[r.g],'Registro: '+rnom(r)];
