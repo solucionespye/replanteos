@@ -263,6 +263,8 @@ async function exportar(t,g){
   for(const r of rs){F.filter(f=>f.r==r.id).sort((a,b)=>a.ts-b.ts).forEach((f,i)=>files.push([dir+safe(rnom(r))+'/'+safe(rnom(r))+(i?'_'+(i+1):'')+'.jpg',f.b]));
    if(tipoDe(r)=='CR'&&r.parte===crSig(r)){const pb=await get('c','parte_'+r.id);if(pb)files.push([dir+safe(rnom(r))+'/'+crNom(r),pb.b])}}
  }
+ {const pa=await get('c','pdfA_'+t.id),po=await get('c','pdf_'+t.id);/* plano con los postes colocados; si aún no se ha anotado, el original */
+  if(pa&&pa.b)files.push([base+'/'+pa.name,pa.b]);else if(po&&po.b)files.push([base+'/'+safe(po.name)+'.pdf',po.b])}
  if(g==null)files.push([base+'/Informe_incidencias_'+base+'.docx',docx(t,t.tramos.map((n,i)=>[n,R.filter(r=>r.g==i).sort((a,b)=>a.ts-b.ts)]),F)]);
  const nm=base+(g==null?'':'_'+safe(t.tramos[g]))+'.zip',blob=await zip(files);
  const gd=await fs(async()=>escribe(await getDir([base]),nm,blob));t.exp=Date.now();await put('t',t);entregar(blob,nm,gd);draw();
@@ -539,6 +541,7 @@ async function pdfExporta(auto){const A=PA;if(!A)return;const{PDFDocument,Standa
   i.L.forEach((l,n)=>{const[x,y]=m(i.ax+i.dx+i.p,i.ay+i.dy+i.p+z*(1.25*n+.95));pg.drawText(l,{x,y,size:z,font:f,color:rgb(.1,.1,.1),rotate:degrees(rot)})})}
  /* siempre el mismo archivo dentro de la carpeta de la trasmisión: se sobrescribe con todos los postes colocados hasta ahora */
  const b=new Blob([await d.save()],{type:'application/pdf'}),nm=safe(A.name)+'_anotado.pdf',gd=await fs(async()=>escribe(await getDir([A.t.nombre]),nm,b));
+ try{await put('c',{id:'pdfA_'+A.t.id,b,name:nm,ts:Date.now()})}catch(e){console.warn('copia pdf anotado',e)}
  A.dirty=0;if(!auto){save(b,nm);$('#pdf-st').textContent='Listo: '+nm+(gd?' · guardado también en la carpeta de la trasmisión':'')}}
 function selBB(k){const A=PA;if(!A||!A.it[k])return;if(A.sel===k){A.sel=null;pinta();$('#pdf-st').textContent='';return}A.sel=k;pinta();$('#pdf-st').textContent='Seleccionado: '+A.it[k].r.nombre+' — pulsa Quitar, o toca el plano para recolocarlo'}
 function pdfTap(x,y){const A=PA;if(!A)return;const el=document.elementFromPoint(x,y),bb=el&&el.closest&&el.closest('.bb');
@@ -574,7 +577,7 @@ function pdfQuitar(){const A=PA;if(!A||A.sel==null)return;const i=A.it[A.sel];if
  $('#pdf-chips').onclick=e=>{const k=e.target.dataset.c;if(!PA||k==null)return;PA.sel=PA.sel==+k?null:+k;pinta();{const i=PA.it[PA.sel];if(i&&i.ax!=null)PA.pg[i.pg].svg.parentNode.scrollIntoView()}$('#pdf-st').textContent=PA.sel!=null?'Toca en el plano dónde está '+PA.it[PA.sel].r.nombre:''};
  /* el PDF se sube una sola vez por trasmisión; después siempre se reutiliza el mismo */
  $('#pdf-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';const rq=PDFREQ;PDFREQ=null;if(!f||!rq)return;const t=T.find(x=>x.id==rq.tid);if(!t)return;
-  try{const rec={id:pdfK(t),b:new Blob([await f.arrayBuffer()],{type:'application/pdf'}),name:f.name.replace(/\.pdf$/i,''),ts:Date.now()};await put('c',rec);await del('c',plK(t));cargaPdf(t,rec,rq.gf)}catch(er){alert('No se pudo guardar el PDF: '+(er.message||er))}}}
+  try{const rec={id:pdfK(t),b:new Blob([await f.arrayBuffer()],{type:'application/pdf'}),name:f.name.replace(/\.pdf$/i,''),ts:Date.now()};await put('c',rec);await del('c',plK(t));await del('c','pdfA_'+t.id);cargaPdf(t,rec,rq.gf)}catch(er){alert('No se pudo guardar el PDF: '+(er.message||er))}}}
 
 /* ---------- pantallas ---------- */
 let S={v:'home'},T=[],R=null,PS=null;
@@ -587,7 +590,7 @@ async function anadeTramo(id){await fsAsegura();const t=T.find(x=>x.id==id);if(!
 async function borrarT(id){if(!confirm('¿Borrar la trasmisión con todos sus registros y fotos de la app?'+(DIR?'\n\nOJO: la carpeta del móvil NO se borra; si quieres quitarla, bórrala a mano desde el móvil.':'')))return;
  const tb=T.find(x=>x.id==id);
  for(const r of(await all('r')).filter(r=>r.t==id)){for(const f of(await all('f')).filter(f=>f.r==r.id))await del('f',f.id);await del('c','parte_'+r.id);await del('r',r.id)}
- await del('t',id);await del('c','pdf_'+id);await del('c','pl_'+id);
+ await del('t',id);await del('c','pdf_'+id);await del('c','pdfA_'+id);await del('c','pl_'+id);
  S={v:'home'};draw();
  if(tb&&DIR)setTimeout(()=>alert('Trasmisión borrada de la app. La carpeta «'+tb.nombre+'» sigue en el móvil: bórrala a mano si ya no la necesitas.'),50)}
 async function nuevoReg(){const tipo=$('#rt').value,poste=tipo=='Poste',p2=$('#ri').value.trim();let p1=$('#rn').value.trim(),num,alt;
