@@ -211,13 +211,13 @@ function upd(){var km=parseFloat($("k").value),box=$("r"),tt=$("t").value,pern=e
  if(isNaN(km)){box.innerHTML="";return}
  var vi=esViernes($("d").value),yes=km>S.set.km&&!vi;
  box.innerHTML='<div class="res '+(yes?"yes":"no")+'">'+(yes?"✅ Hay dieta: "+eur(S.set.rate):(vi?"Sin dieta: los viernes no cuentan":"Sin dieta ("+km+" km, mínimo más de "+S.set.km+")"))+"</div>"}
-function limpiaPob(){$("t").value="";$("k").value="";$("bk").checked=false;$("tc").hidden=true;clearTimeout(geoT);upd()}
+function limpiaPob(){KAUTO=false;$("t").value="";$("k").value="";$("bk").checked=false;$("tc").hidden=true;clearTimeout(geoT);upd()}
 $("tc").addEventListener("click",function(){limpiaPob();$("t").focus()});
 $("t").addEventListener("input",function(){
  if(!$("t").value.trim()){limpiaPob();return}
- $("tc").hidden=false;var e=est($("t").value);if(e!==null){$("k").value=e}upd();geoLater()});
+ $("tc").hidden=false;var e=est($("t").value);if(e!==null){$("k").value=e;KAUTO=true}else if(KAUTO){$("k").value="";KAUTO=false}upd();geoLater()});
 $("bk").addEventListener("change",upd);
-var geoT=null;
+var geoT=null,KAUTO=false; /* KAUTO: el valor de km lo puso la app (no tú); si la población no se detecta se vacía para escribirlo a mano */
 function geoLater(){clearTimeout(geoT);var t=$("t").value.trim();if(t.length<3||find(t)||esPern(t)||GEO[geoKey(t)])return;
  geoT=setTimeout(async function(){try{
   status("Buscando «"+t+"»…",true);
@@ -226,9 +226,9 @@ function geoLater(){clearTimeout(geoT);var t=$("t").value.trim();if(t.length<3||
   if(!j||!j.length){status("No encuentro «"+t+"». Escribe los km a mano.");return}
   GEO[geoKey(t)]=[parseFloat(j[0].lat),parseFloat(j[0].lon)];
   try{localStorage.setItem("dietas_geo",JSON.stringify(GEO))}catch(e){}
-  if($("t").value.trim()===t){var e=est(t);if(e!==null){$("k").value=e;upd();status("Km estimados para «"+t+"» ("+(j[0].display_name||"").split(",").slice(0,3).join(",")+"). Revísalos.")}}
+  if($("t").value.trim()===t){var e=est(t);if(e!==null){$("k").value=e;KAUTO=true;upd();status("Km estimados para «"+t+"» ("+(j[0].display_name||"").split(",").slice(0,3).join(",")+"). Revísalos.")}}
  }catch(e){status("No se pudo buscar la población. Escribe los km a mano.")}},700)}
-$("k").addEventListener("input",upd);$("d").addEventListener("change",upd);
+$("k").addEventListener("input",function(){KAUTO=false;upd()});$("d").addEventListener("change",upd);
 
 $("add").addEventListener("click",function(){
  var t=$("t").value.trim(),km=parseFloat($("k").value),d=$("d").value;
