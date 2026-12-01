@@ -826,6 +826,88 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none!im
 .asig-pulse i+i{animation-delay:.65s}
 @keyframes asigPulse{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.asig-pulse i,.dot-new{animation:none}}
+
+/* ---- v67: mapa partido en PC (mapa arriba, tarjetas abajo) + histórico de asignaciones ---- */
+#mapa-cards,#mapa-split{display:none}
+@media(min-width:901px){
+ #view-mapa{display:flex;flex-direction:column}
+ #view-mapa #map-wrap{flex:0 0 var(--map-h,58%);height:auto;min-height:240px;position:relative}
+ #view-mapa #map{height:100%;min-height:0}
+ #mapa-split{display:block;flex:0 0 10px;cursor:row-resize;background:var(--line);position:relative;touch-action:none}
+ #mapa-split::after{content:"";position:absolute;left:50%;top:3px;width:46px;height:4px;margin-left:-23px;border-radius:2px;background:#9aa4b8}
+ #mapa-split:hover,#mapa-split.drag{background:#c9d4ff}
+ #mapa-cards{display:block;flex:1 1 0;min-height:0;overflow:auto;padding:12px 16px 30px;background:var(--paper,#f4f6fb)}
+ #mapa-cards .mc-head{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:12.5px;color:var(--ink-soft)}
+ #mapa-cards .mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+ #mapa-cards .ob{cursor:pointer}
+ #mapa-cards .ob.sel{outline:2px solid var(--orange);box-shadow:0 0 0 4px rgba(79,107,255,.15)}
+ #mapa-cards .more{grid-column:1/-1;text-align:center}
+}
+.hist .hf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 12px}
+.hist .hf label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--ink-soft)}
+.hist .hf input,.hist .hf select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--sf,#fff);color:var(--ink);font:inherit;font-size:13px;min-width:120px}
+.hist .hq{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.hist .hday{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;font-size:13px;font-weight:600;text-transform:capitalize}
+.hist .hday span{font-size:12px;font-weight:400;color:var(--ink-soft);text-transform:none}
+.hist .hrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.hist .hrow .t b{font-weight:500}.hist .hrow .t span{display:block;color:var(--ink-soft);font-size:12px;margin-top:2px}
+.hist .hst{flex:none;align-self:flex-start;font-size:11px;font-weight:600;border-radius:20px;padding:3px 9px;background:#e8ecf5;color:#44506b}
+.hist .hst.activa{background:rgba(79,107,255,.14);color:#3a52d9}.hist .hst.cerrada{background:rgba(18,160,108,.15);color:#0d7a53}.hist .hst.retirada{background:rgba(214,40,57,.12);color:#c0182a}
+
+/* ---- v69: tarjetas iguales y simétricas, ✕ en buscadores, histórico con scroll ---- */
+.ob{min-width:0}
+.ob header{min-height:24px;gap:8px}
+.ob header .asig-por,.ob header .bagbtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ob h4{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;word-break:break-word}
+.ob .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}
+.ob .tagrow{min-height:24px;display:flex;align-items:center}
+.ob .tagrow .tag{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ob dl>div{min-width:0}
+.ob dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.ob dt .dl-s{display:none}
+.ob dd.rep-late{color:#d90429;font-weight:600}.ob dd.rep-soon{color:#a86400;font-weight:600}
+.ob .progrow{min-height:28px;display:flex;flex-direction:column;justify-content:center}
+.ob .progrow .prog{margin-top:0}
+.ob .obs{min-height:36px;display:flex;flex-direction:column;gap:2px;justify-content:flex-start}
+.ob .obs-l{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;color:var(--ink-soft);font-weight:300;line-height:1.5}
+.ob .obs-d{flex:none;font-size:10px;font-weight:400;color:var(--ink-soft);opacity:.7;font-variant-numeric:tabular-nums}
+.ob .obs-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob .obs-count{flex:none;margin:0}
+.ob .obs-count.c1{display:none}
+.ob footer{margin-top:auto}
+.as-grid:not(.as-sec){align-items:stretch}
+.hist .hlist{position:relative;overflow-y:auto;padding-right:8px;scrollbar-width:thin}
+/* buscadores con ✕ */
+.clr-wrap{position:relative;display:flex;align-items:center;min-width:0}
+.clr-wrap[hidden]{display:none}
+.clr-wrap>input{flex:1 1 auto;width:100%;min-width:0;padding-right:30px;box-sizing:border-box}
+.clr-wrap.topsearch-w{flex:0 1 300px}
+.map-search .clr-wrap{flex:1;min-width:0}
+.hist .hf .clr-wrap{min-width:120px}
+.clr-x{display:none;position:absolute;right:7px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:0;border-radius:50%;background:var(--line,#e3e7f0);color:var(--ink-soft,#5b6478);font-size:11px;line-height:1;cursor:pointer;align-items:center;justify-content:center}
+.clr-x:hover{background:#cfd6e6;color:var(--ink,#1f2430)}
+.clr-wrap>input:not(:placeholder-shown)+.clr-x{display:flex}
+@media(max-width:900px){.clr-wrap.topsearch-w{flex:1 1 auto}}
+@media(min-width:901px){
+ #mapa-cards .mc-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:stretch}
+ #mapa-cards{padding:10px 16px 14px}
+ #mapa-cards .mc-head{margin:0 0 8px}
+ #mapa-cards .ob{padding:10px 14px 8px;gap:4px}
+ #mapa-cards .ob header{min-height:22px}
+ #mapa-cards .ob h4{-webkit-line-clamp:1;min-height:1.3em;margin-top:2px;font-size:15px}
+ #mapa-cards .ob .tagrow{display:none}
+ #mapa-cards .ob dl{grid-template-columns:1.35fr 1fr 1fr 1fr;gap:0 8px;margin:4px 0 0}
+ #mapa-cards .ob dt{white-space:nowrap}
+ #mapa-cards .ob dt .dl-l{display:none}#mapa-cards .ob dt .dl-s{display:inline}
+ #mapa-cards .ob dd{font-size:11.5px}
+ #mapa-cards .ob .progrow{min-height:14px;flex-direction:row;align-items:center;gap:8px}
+ #mapa-cards .ob .progrow .prog{flex:1}
+ #mapa-cards .ob .obs{min-height:18px}
+ #mapa-cards .ob .obs-l:nth-child(n+2){display:none}
+ #mapa-cards .ob .obs-count.c1{display:inline-block}
+ #mapa-cards .ob footer{margin-top:auto;padding-top:4px}
+ #mapa-cards .ob footer button{padding:5px 2px}
+}
 </style>
 </head>
 <body>
@@ -918,7 +1000,7 @@ setTimeout(window.hideIntro, 15000);
    <div class="map-search"><input type="text" id="map-search-input" placeholder="Buscar dirección o coordenadas (36.50, -4.75)..."><button id="map-search-btn">Buscar</button></div>
    <button class="locate-fab" id="locate-btn" aria-label="Mi ubicación">Mi ubicación</button>
    <div class="legend"><span><i style="background:#f0a500"></i>Nueva</span><span><i style="background:#ef6c2f"></i>Pendiente</span><span><i style="background:#12a06c"></i>Terminado</span><span><i style="background:#8b95a7"></i>Sin permiso</span><span><i class="ring" style="border-color:#d90429"></i>Replanteo vencido</span><span><i class="ring" style="border-color:#7c3aed"></i>Replanteo próximo</span><span id="legend-asig" style="display:none"><i class="ring" style="border-color:#00b8ff"></i>Asignada a ti</span><small>Mantén pulsado el mapa para crear una obra</small></div>
-   <div class="base-sw"><button type="button" data-base="calle" class="on">Calle</button><button type="button" data-base="sat">Satélite</button></div><div id="map"></div></div></section>
+   <div class="base-sw"><button type="button" data-base="calle" class="on">Calle</button><button type="button" data-base="sat">Satélite</button></div><div id="map"></div></div><div id="mapa-split" title="Arrastra para cambiar el tamaño del mapa"></div><div id="mapa-cards"></div></section>
  <section class="view" id="view-obras" hidden><div class="ohead"><p class="count-line" id="count-line"></p><label class="sortl">Ordenar<select id="sort-by"><option value="recientes">Más recientes</option><option value="visita">Última visita</option><option value="replanteo">Próx. replanteo</option><option value="poblacion">Población (A–Z)</option><option value="estado">Estado</option></select></label></div><div id="table-wrap"></div><div id="bag-bar"></div></section>
  <section class="view" id="view-asignar" hidden><div id="asignar-body"></div></section>
  <section class="view" id="view-asignadas" hidden><div id="asignadas-body"></div></section>
@@ -1325,7 +1407,7 @@ setTimeout(window.hideIntro, 15000);
     const coordMatch = raw.match(/^\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
     if(coordMatch){
       const lat = parseFloat(coordMatch[1]), lon = parseFloat(coordMatch[2]);
-      map.setView([lat, lon], 17);
+      map.invalidateSize(true); map.setView([lat, lon], 17);
       if(searchMarker) map.removeLayer(searchMarker);
       searchMarker = L.circleMarker([lat, lon], {radius:9, color:'#fff', weight:3, fillColor:'#000', fillOpacity:1}).addTo(map).bindPopup("Ubicación buscada").openPopup();
       return;
@@ -1342,7 +1424,7 @@ setTimeout(window.hideIntro, 15000);
       const data = await res.json();
       if(data && data[0]){
         const lat = parseFloat(data[0].lat), lon = parseFloat(data[0].lon);
-        map.setView([lat, lon], 17);
+        map.invalidateSize(true); map.setView([lat, lon], 17);
         if(searchMarker) map.removeLayer(searchMarker);
         searchMarker = L.circleMarker([lat, lon], {radius:9, color:'#fff', weight:3, fillColor:'#000', fillOpacity:1}).addTo(map).bindPopup(data[0].display_name).openPopup();
       } else {
@@ -2153,6 +2235,23 @@ setTimeout(window.hideIntro, 15000);
     return arr.length > 1 ? `${base}<span class="obs-count">+${arr.length-1}</span>` : base;
   }
 
+  // Comentarios en la tarjeta: los 2 últimos (el más reciente primero), cada uno con su fecha. Siempre ocupa el mismo hueco.
+  function fechaComentarioCorta(iso){
+    if(!iso) return 's/f';
+    const d = new Date(iso);
+    return isNaN(d) ? 's/f' : d.toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'});
+  }
+  function obsCardHTML(raw){
+    const arr = parseComentarios(raw).filter(c => String(c && c.texto || '').trim());
+    if(!arr.length) return '<div class="obs"></div>';
+    const todos = comentariosToPlainText(raw);
+    const lin = (c, extra) => `<div class="obs-l"><span class="obs-d">${fechaComentarioCorta(c.fecha)}</span><span class="obs-t">${escapeHtml(String(c.texto||'').replace(/\s+/g,' ').trim())}</span>${extra||''}</div>`;
+    const ult = arr.slice(-2).reverse();
+    const c1 = arr.length > 1 ? `<span class="obs-count c1">+${arr.length-1}</span>` : '';
+    const c2 = arr.length > 2 ? `<span class="obs-count c2">+${arr.length-2}</span>` : '';
+    return `<div class="obs" title="${escapeHtml(todos)}">${lin(ult[0], c1)}${ult[1] ? lin(ult[1], c2) : ''}</div>`;
+  }
+
   function textoComentarioNuevo(){ return $('f-input-obs-nuevo').value.trim(); }
   // Botón: añade directamente el comentario REPLANTEO TERMINADO (así todos lo escriben igual)
   $('add-terminado-btn').addEventListener('click', () => {
@@ -2542,14 +2641,15 @@ setTimeout(window.hideIntro, 15000);
       const popupBagCb = popupDiv.querySelector('.popup-bag-check');
       if(popupBagCb) popupBagCb.checked = bagLoad().has(obra.id);
       if(popupBagCb) popupBagCb.addEventListener('change', () => {
-        if(popupBagCb.checked) bag.add(obra.id); else bag.delete(obra.id);
-        bagSave();
+        if(!bagToggle(obra.id, popupBagCb.checked)){ popupBagCb.checked = false; return; }
         if(bagOnly){ map.closePopup(); renderMarkers(); }   // al quitarla, la obra sale de la vista
         renderTable();                                       // refresca casilla de la tabla y contador de la bolsa
       });
       marker.on('popupopen', () => {
         if(popupBagCb) popupBagCb.checked = bagLoad().has(obra.id);   // por si se marcó desde la tabla
-        map.panTo(marker.getLatLng(), {animate:true});   // centra el punto para que el globo no quede tapado
+        // centra el GLOBO (no el punto) en la zona visible del mapa, por debajo de la barra de búsqueda
+        const esperar = map._animatingZoom || (map._panAnim && map._panAnim._inProgress);
+        setTimeout(() => { if(marker.isPopupOpen()) centrarGlobo(marker); }, esperar ? 330 : 30);
       });
       popupDiv.querySelector('[data-action="edit"]').addEventListener('click', () => {
         map.closePopup();
@@ -2558,13 +2658,121 @@ setTimeout(window.hideIntro, 15000);
 
       marker.bindPopup(popupDiv, {autoPan:false});   // el centrado se hace en 'popupopen'
       markersById[obra.id] = marker;
+      marker.on('click', () => destacarCardMapa(obra.id));
       if(dAlerta !== null){   // aviso de replanteo: anillo exterior (rojo = vencido, violeta = próximo)
         alertBadges.push(L.circleMarker([obra.lat, obra.lon], {radius: radioZoom() + 4, color: late ? '#d90429' : '#7c3aed', weight: 3, fill: false, interactive: false}).addTo(map));
       }
     });
+    renderMapaCards();
   }
 
+  // ---------- MAPA PARTIDO (PC): tarjetas de las obras bajo el mapa ----------
+  var mapaShown = 40, mapaSel = null;
+  var esPC = () => window.matchMedia('(min-width:901px)').matches;
+  var conCoords = o => Number.isFinite(Number(o.lat)) && Number.isFinite(Number(o.lon));
+  function destacarCardMapa(id){
+    mapaSel = String(id);
+    const box = $('mapa-cards'); if(!box || !esPC()) return;
+    box.querySelectorAll('.ob.sel').forEach(x => x.classList.remove('sel'));
+    const el = [...box.querySelectorAll('.ob')].find(x => x.dataset.id === mapaSel);
+    if(el){ el.classList.add('sel'); el.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  }
+  function centrarObraEnMapa(o){
+    if(!conCoords(o)){ showShareToast('Esta obra no tiene coordenadas'); return; }
+    map.invalidateSize(true);
+    map.setView([o.lat, o.lon], Math.max(map.getZoom(), 17));
+    markersById[o.id]?.openPopup();
+    destacarCardMapa(o.id);
+  }
+  // % máximo de alto del mapa para que al menos una fila de tarjetas se vea entera debajo
+  function mapaMaxPct(){
+    const view = $('view-mapa'), box = $('mapa-cards'); if(!view || !box) return 85;
+    const card = box.querySelector('.ob'); if(!card || !card.offsetHeight) return 85;
+    const head = box.querySelector('.mc-head'), cs = getComputedStyle(box);
+    const need = (head ? head.offsetHeight + 10 : 0) + card.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
+    const h = view.clientHeight; if(!h) return 85;
+    return Math.max(25, Math.min(85, (h - 10 - need) / h * 100));
+  }
+  function ajustarMapaParaTarjetas(){
+    const view = $('view-mapa'); if(!view || !esPC() || curView !== 'mapa') return;
+    const mx = mapaMaxPct(), cur = parseFloat(view.style.getPropertyValue('--map-h')) || 58;
+    if(cur > mx){ view.style.setProperty('--map-h', mx + '%'); map.invalidateSize(false); }
+  }
+  function centrarGlobo(marker){
+    const pop = marker.getPopup(), el = pop && pop.getElement(); if(!el) return;
+    const size = map.getSize(), pt = map.latLngToContainerPoint(marker.getLatLng());
+    const top = 58, h = el.offsetHeight + 8, bloque = h + 8;           // globo + punta + marcador
+    const objetivoTop = bloque > size.y - top - 6 ? top : top + (size.y - top - bloque) / 2;
+    const dy = (pt.y - h) - objetivoTop, dx = pt.x - size.x / 2;
+    if(Math.abs(dx) > 1 || Math.abs(dy) > 1) map.panBy([dx, dy], {animate:true});
+  }
+  function renderMapaCards(){
+    const box = $('mapa-cards'); if(!box) return;
+    if(!esPC() || curView !== 'mapa'){ return; }
+    bagLoad();
+    const list = ordenar(getFiltered());
+    const guarda = box.scrollTop;
+    box.innerHTML = `<div class="mc-head"><b>${list.length} obra${list.length===1?'':'s'}</b><span>· pulsa una tarjeta para verla en el mapa</span></div>` +
+      (list.length ? `<div class="mc-grid">${list.slice(0, mapaShown).map(o => obraCardHTML(o)).join('')}${list.length > mapaShown ? `<div class="more"><button class="btn-secondary" id="mapa-more">Mostrar más (${list.length - mapaShown} restantes)</button></div>` : ''}</div>` : '<div class="empty-state">No hay obras con los filtros actuales.</div>');
+    box.scrollTop = guarda;
+    requestAnimationFrame(ajustarMapaParaTarjetas);
+    if($('mapa-more')) $('mapa-more').addEventListener('click', () => { mapaShown += 40; renderMapaCards(); });
+    const get = el => obras.find(x => String(x.id) === el.closest('.ob').dataset.id);
+    box.querySelectorAll('.bag-check').forEach(cb => cb.addEventListener('change', e => {
+      const id = e.target.closest('.ob').dataset.id;
+      if(!bagToggle(id, e.target.checked)){ e.target.checked = false; return; }
+      e.target.closest('.ob').classList.toggle('in-bag', e.target.checked);
+      renderBagBar();
+      const m = markersById[id]; if(m && m.isPopupOpen()){ const c = m.getPopup().getElement()?.querySelector('.popup-bag-check'); if(c) c.checked = e.target.checked; }
+    }));
+    box.querySelectorAll('.bagbtn').forEach(l => l.addEventListener('click', e => e.stopPropagation()));
+    box.querySelectorAll('[data-action]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const o = get(btn), a = btn.dataset.action; if(!o) return;
+      if(a === 'ver') centrarObraEnMapa(o);
+      else if(a === 'maps' && conCoords(o)) window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.lat+','+o.lon)}`, '_blank');
+      else if(a === 'share') compartirObra(o);
+      else if(a === 'fotos') abrirFotos(o);
+      else if(a === 'editar') openModal(conCoords(o) ? L.latLng(o.lat,o.lon) : null, o);
+    }));
+    box.querySelectorAll('.ob').forEach(art => art.addEventListener('click', e => {
+      if(e.target.closest('button,input,label,a,select')) return;
+      const o = obras.find(x => String(x.id) === art.dataset.id); if(o) centrarObraEnMapa(o);
+    }));
+    if(mapaSel) box.querySelectorAll('.ob').forEach(x => x.classList.toggle('sel', x.dataset.id === mapaSel));
+  }
+  // barra para cambiar el reparto mapa / tarjetas
+  (function(){
+    const sp = $('mapa-split'), view = $('view-mapa'); if(!sp || !view) return;
+    let drag = false;
+    sp.addEventListener('pointerdown', e => { drag = true; sp.classList.add('drag'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
+    sp.addEventListener('pointermove', e => {
+      if(!drag) return;
+      const r = view.getBoundingClientRect();
+      const pct = Math.max(25, Math.min(mapaMaxPct(), (e.clientY - r.top) / r.height * 100));
+      view.style.setProperty('--map-h', pct + '%');
+      map.invalidateSize(false);
+    });
+    const fin = () => { if(!drag) return; drag = false; sp.classList.remove('drag'); map.invalidateSize(true); try{ localStorage.setItem('mapaH', view.style.getPropertyValue('--map-h')); }catch(_){} };
+    sp.addEventListener('pointerup', fin); sp.addEventListener('pointercancel', fin);
+    try{ const v = localStorage.getItem('mapaH'); if(v) view.style.setProperty('--map-h', v); }catch(_){}
+    window.addEventListener('resize', () => { if(curView === 'mapa'){ map.invalidateSize(true); renderMapaCards(); } });
+  })();
+
   map.on('zoomend', () => { const r = radioZoom(); Object.values(markersById).forEach(m => m.setRadius(r)); alertBadges.forEach(b => b.setRadius(r + 4)); });
+
+  // Botón ✕ para vaciar un buscador (se ve solo cuando hay texto; el input sigue igual, solo se envuelve)
+  function addClearBtn(inp){
+    if(!inp || inp.dataset.clr) return; inp.dataset.clr = '1';
+    const w = document.createElement('span'); w.className = 'clr-wrap' + (inp.classList.contains('topsearch') ? ' topsearch-w' : '');
+    w.hidden = inp.hidden;
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'clr-x'; b.setAttribute('aria-label', 'Borrar búsqueda'); b.title = 'Borrar'; b.tabIndex = -1; b.textContent = '✕';
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); inp.value = ''; inp.dispatchEvent(new Event('input', {bubbles:true})); inp.focus(); });
+    w.appendChild(b);
+    new MutationObserver(() => { w.hidden = inp.hidden; }).observe(inp, {attributes:true, attributeFilter:['hidden']});
+  }
 
   function escapeHtml(s){
     return String(s||"").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2723,6 +2931,11 @@ setTimeout(window.hideIntro, 15000);
   }
   // Obras de la bolsa que siguen existiendo, en el orden de la lista
   function bagObras(){ bagLoad(); return obras.filter(o => bag.has(o.id)); }
+  function bagToggle(id, on){
+    bagLoad();
+    if(on) bag.add(id); else bag.delete(id);
+    bagSave(); return true;
+  }
 
   function renderBagBar(){
     const bar = $('bag-bar');
@@ -2822,8 +3035,7 @@ setTimeout(window.hideIntro, 15000);
     const get = el => obras.find(x => x.id === el.closest('.ob').dataset.id);
     wrap.querySelectorAll('.bag-check').forEach(cb => cb.addEventListener('change', e => {
       const id = e.target.closest('.ob').dataset.id;
-      if(e.target.checked) bag.add(id); else bag.delete(id);
-      bagSave();
+      if(!bagToggle(id, e.target.checked)){ e.target.checked = false; return; }
       if(bagOnly){ renderMarkers(); renderTable(); return; }
       e.target.closest('.ob').classList.toggle('in-bag', e.target.checked); renderBagBar();
     }));
@@ -2875,6 +3087,36 @@ setTimeout(window.hideIntro, 15000);
     $(id).addEventListener('change', () => { filtroDeResumen = false; }, {passive:true});
   });
   $('f-fecha-clear').addEventListener('click', () => { $('f-fecha').value = ""; renderFiltros(); });
+
+  // En el mapa, al buscar o filtrar por texto/provincia/población/técnico, el mapa se centra en lo encontrado
+  function centrarMapaEnFiltradas(){
+    if(curView !== 'mapa') return false;
+    const l = getFiltered().filter(conCoords);
+    if(!l.length) return false;
+    map.invalidateSize(true);
+    if(l.length === 1){
+      map.setView([l[0].lat, l[0].lon], 17);
+      markersById[l[0].id]?.openPopup(); destacarCardMapa(l[0].id);
+    }else{
+      map.fitBounds(L.latLngBounds(l.map(o => [Number(o.lat), Number(o.lon)])), {padding:[50,50], maxZoom:17});
+    }
+    return true;
+  }
+  let centrarT = null;
+  ['f-search','f-provincia','f-poblacion','f-tecnico'].forEach(id => {
+    const ev = id === 'f-search' ? 'input' : 'change';
+    $(id).addEventListener(ev, () => {
+      clearTimeout(centrarT);
+      if(!$(id).value.trim()) return;
+      centrarT = setTimeout(centrarMapaEnFiltradas, 450);
+    });
+  });
+  // Enter en la búsqueda del mapa: si ninguna obra coincide, se busca como dirección
+  $('f-search').addEventListener('keydown', e => {
+    if(e.key !== 'Enter' || curView !== 'mapa') return;
+    const q = $('f-search').value.trim(); if(!q) return;
+    if(!getFiltered().some(conCoords)){ $('map-search-input').value = q; buscarUbicacion(); }
+  });
 
   // ---------- IMPORT ----------
   function excelDateToISO(value){
@@ -3268,7 +3510,7 @@ setTimeout(window.hideIntro, 15000);
   function isGestor(){ return isSuperadmin() || isCoordinator(); }
   function isTecnicoRol(){ return currentProfile?.rol === 'tecnico' && currentProfile?.activo === true; }
   const asigObra = a => obras.find(x => String(x.id) === String(a.obra_id));
-  const asigFecha = a => { try{ return new Date(a.creado).toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit'}); }catch(_){ return ''; } };
+  const asigFecha = a => { try{ return new Date(a.creado).toLocaleDateString('es-ES', {day:'numeric', month:'numeric', year:'numeric'}); }catch(_){ return ''; } };
 
   function misAsignadas(){
     if(!currentUser) return [];
@@ -3302,6 +3544,7 @@ setTimeout(window.hideIntro, 15000);
     }catch(e){ console.warn('técnicos asignables no disponibles', e); asigTecnicos = []; }
   }
   function asigRefrescar(){
+    if(asigHist.rows !== null && !asigHist.cargando && (curView === 'asignar' || curView === 'asignadas')) setTimeout(() => cargarHistorico(curView === 'asignar'), 0);
     updateBadges();
     renderMarkersAsig();
     if(curView === 'asignar') renderAsignar();
@@ -3326,7 +3569,7 @@ setTimeout(window.hideIntro, 15000);
   function pararAsignaciones(){
     clearTimeout(asigTimer);
     if(asigChannel){ try{ supabaseClient.removeChannel(asigChannel); }catch(_){} asigChannel = null; }
-    asigData = []; asigTecnicos = []; asigSel = new Set();
+    asigData = []; asigTecnicos = []; asigSel = new Set(); asigHist.rows = null;
     (asigPulses || []).forEach(m => map.removeLayer(m)); asigPulses = [];
   }
 
@@ -3354,10 +3597,10 @@ setTimeout(window.hideIntro, 15000);
       : (isGestor() ? `<label class="bagbtn"><input type="checkbox" class="bag-check"${bag.has(o.id)?' checked':''}>Asignar</label>` : '');
     return `<article class="ob${ex.a?' asig':(isGestor()&&bag.has(o.id)?' in-bag':'')}" data-id="${o.id}"${ex.a?` data-aid="${escapeHtml(ex.a.id)}"`:''} data-estado="${escapeHtml(o.estado)}">
         <header><span class="pill">${ESTADO_LABEL[o.estado]||escapeHtml(o.estado)}</span>${cab}</header>
-        <h4>${escapeHtml(o.direccion||'Sin dirección')}</h4><p class="sub">${escapeHtml([o.poblacion,o.provincia].filter(Boolean).join(', ')||'—')}</p>${tag}
-        <dl><div><dt>Técnico</dt><dd>${escapeHtml(o.tecnico||'—')}</dd></div><div><dt>Entrega de llaves</dt><dd>${(()=>{const k=excelDateToISO(o.entregaLlaves);return k?formatFechaISO(k):(o.entregaLlaves?escapeHtml(String(o.entregaLlaves)):'—');})()}</dd></div><div><dt>Última visita</dt><dd>${o.fechaVisita?formatFechaISO(o.fechaVisita):'—'}</dd></div><div><dt>Próx. replanteo</dt><dd>${o.fechaReplanteo&&o.estado!=='TERMINADO'?(diasHasta(o.fechaReplanteo)===null?escapeHtml(o.fechaReplanteo):formatFechaISO(o.fechaReplanteo)):'—'}</dd></div></dl>
-        ${pct!==null?`<div class="prog"><i style="width:${pct}%"></i></div><small>${pct}% construcción</small>`:''}
-        ${obsPreview(o.observaciones)!=='—'?`<small title="${escapeHtml(comentariosToPlainText(o.observaciones))}">${obsPreview(o.observaciones)}</small>`:''}
+        <h4 title="${escapeHtml(o.direccion||'')}">${escapeHtml(o.direccion||'Sin dirección')}</h4><p class="sub">${escapeHtml([o.poblacion,o.provincia].filter(Boolean).join(', ')||'—')}</p><div class="tagrow">${tag}</div>
+        <dl><div><dt><span class="dl-l">Técnico</span><span class="dl-s">Técnico</span></dt><dd title="${escapeHtml(o.tecnico||'')}">${escapeHtml(o.tecnico||'—')}</dd></div><div><dt><span class="dl-l">Entrega de llaves</span><span class="dl-s">Llaves</span></dt><dd>${(()=>{const k=excelDateToISO(o.entregaLlaves);return k?formatFechaISO(k):(o.entregaLlaves?escapeHtml(String(o.entregaLlaves)):'—');})()}</dd></div><div><dt><span class="dl-l">Última visita</span><span class="dl-s">Visita</span></dt><dd>${o.fechaVisita?formatFechaISO(o.fechaVisita):'—'}</dd></div><div><dt><span class="dl-l">Próx. replanteo</span><span class="dl-s">Replanteo</span></dt><dd class="${tag?(d<0?'rep-late':'rep-soon'):''}" title="${tag?('Replanteo '+textoDias(d)):''}">${o.fechaReplanteo&&o.estado!=='TERMINADO'?(diasHasta(o.fechaReplanteo)===null?escapeHtml(o.fechaReplanteo):formatFechaISO(o.fechaReplanteo)):'—'}</dd></div></dl>
+        <div class="progrow">${pct!==null?`<div class="prog"><i style="width:${pct}%"></i></div><small>${pct}% construcción</small>`:''}</div>
+        ${obsCardHTML(o.observaciones)}
         <footer><button data-action="ver">Ver en mapa</button><button data-action="maps">Google Maps</button>${o.estado === 'TERMINADO' ? '' : '<button data-action="fotos">Fotos</button>'}<button data-action="editar" class="pri">Editar</button><button data-action="share" class="ico" title="Copiar dirección y coordenadas" aria-label="Copiar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>${ex.a?'<button data-action="cerrar" class="cerrar" title="Quitar de mi lista">Cerrar</button>':''}</footer></article>`;
   }
 
@@ -3376,6 +3619,18 @@ setTimeout(window.hideIntro, 15000);
     asigData = asigData.filter(a => String(a.id) !== String(aid));
     asigRefrescar();
   }
+  // Cerrar una obra asignada a varios técnicos: al cerrarla uno, se cierra para todos (función SQL cerrar_obra_asignada)
+  async function cerrarObraAsignada(aid){
+    const a = asigData.find(x => String(x.id) === String(aid));
+    const {error} = await supabaseClient.rpc('cerrar_obra_asignada', {p_asignacion: Number(aid)});
+    if(error){
+      console.warn('cerrar_obra_asignada no disponible; se cierra solo la asignación propia', error);
+      return cerrarAsignacion(aid);
+    }
+    const obraId = a ? String(a.obra_id) : null;
+    asigData = asigData.filter(x => String(x.id) !== String(aid) && !(obraId && String(x.obra_id) === obraId && x.estado === 'activa'));
+    asigRefrescar();
+  }
   function renderAsignadas(){
     const body = $('asignadas-body'); if(!body) return;
     if(!asigOk){ body.innerHTML = '<div class="empty-state">Las asignaciones todavía no están activadas en Supabase (falta ejecutar supabase_asignaciones.sql).</div>'; return; }
@@ -3388,7 +3643,8 @@ setTimeout(window.hideIntro, 15000);
     }).join('');
     body.innerHTML = avisosHtml + (lista.length
       ? `<p class="count-line" style="margin:0 0 12px">${lista.length} obra${lista.length===1?'':'s'} asignada${lista.length===1?'':'s'}</p><div class="as-grid">${lista.map(({a,o}) => obraCardHTML(o, {a})).join('')}</div>`
-      : '<div class="empty-state">No tienes obras asignadas.</div>');
+      : '<div class="empty-state">No tienes obras asignadas.</div>') + histSection(false);
+    histInit(false);
     body.querySelectorAll('[data-aviso]').forEach(b => b.addEventListener('click', () => cerrarAsignacion(b.dataset.aviso)));
     body.querySelectorAll('.ob [data-action]').forEach(btn => btn.addEventListener('click', () => {
       const art = btn.closest('.ob'), o = obras.find(x => String(x.id) === art.dataset.id), a = btn.dataset.action; if(!o) return;
@@ -3398,9 +3654,118 @@ setTimeout(window.hideIntro, 15000);
       else if(a === 'share') compartirObra(o);
       else if(a === 'fotos') abrirFotos(o);
       else if(a === 'editar') openModal(ok ? L.latLng(o.lat,o.lon) : null, o);
-      else if(a === 'cerrar') cerrarAsignacion(art.dataset.aid);
+      else if(a === 'cerrar') cerrarObraAsignada(art.dataset.aid);
     }));
     marcarVistas();
+  }
+
+
+  // ----- Histórico de asignaciones (coordinador: todas; técnico: las suyas) -----
+  var asigHist = {rows:null, cargando:false, f:{desde:'', hasta:'', tec:'', estado:'', q:''}};
+  const histDia = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-CA'); };
+  const histHora = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}); };
+  const histFechaCorta = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('es-ES', {day:'numeric', month:'numeric', year:'numeric'}); };
+  const histEstado = a => a.estado === 'activa' ? 'activa' : ((a.estado === 'retirada' || (a.estado === 'cerrada' && a.nota)) ? 'retirada' : 'cerrada');
+  const HIST_LABEL = {activa:'Activa', cerrada:'Cerrada', retirada:'Retirada'};
+  async function cargarHistorico(gestor){
+    if(!currentUser) return;
+    asigHist.cargando = true; histPintar(gestor);
+    try{
+      const {data, error} = await supabaseClient.from('asignaciones').select('*').order('creado', {ascending:false}).limit(3000);
+      if(error) throw error;
+      asigHist.rows = data || [];
+    }catch(e){ console.warn('histórico no disponible', e); asigHist.rows = []; }
+    asigHist.cargando = false; histPintar(gestor);
+  }
+  function histRoot(gestor){ return $(gestor ? 'asignar-body' : 'asignadas-body'); }
+  function histSection(gestor){
+    const f = asigHist.f;
+    const hoy = histDia(new Date());
+    return `<section class="card hist" style="margin-top:18px"><h3>Histórico de asignaciones<span class="n" data-hn></span></h3>
+      <div class="hq"><button type="button" class="chip" data-q="hoy">Hoy</button><button type="button" class="chip" data-q="7">Últimos 7 días</button><button type="button" class="chip" data-q="mes">Este mes</button><button type="button" class="chip" data-q="todo">Todo</button></div>
+      <div class="hf">
+        <label>Desde<input type="date" data-h="desde" value="${escapeHtml(f.desde)}" max="${hoy}"></label>
+        <label>Hasta<input type="date" data-h="hasta" value="${escapeHtml(f.hasta)}" max="${hoy}"></label>
+        ${gestor ? '<label>Técnico<select data-h="tec"><option value="">Todos</option></select></label>' : ''}
+        <label>Estado<select data-h="estado"><option value="">Todos</option><option value="activa">Activas</option><option value="cerrada">Cerradas</option><option value="retirada">Retiradas</option></select></label>
+        <label>Buscar<input type="text" data-h="q" placeholder="Dirección o población" value="${escapeHtml(f.q)}"></label>
+      </div>
+      <div class="hlist"></div></section>`;
+  }
+  function histInit(gestor){
+    const root = histRoot(gestor); if(!root) return;
+    const sec = root.querySelector('.hist'); if(!sec) return;
+    const f = asigHist.f;
+    const est = sec.querySelector('[data-h="estado"]'); if(est) est.value = f.estado;
+    sec.querySelectorAll('input[data-h="q"]').forEach(addClearBtn);
+    sec.querySelectorAll('[data-h]').forEach(el => el.addEventListener(el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change', () => {
+      f[el.dataset.h] = el.value; histPintar(gestor, true);
+    }));
+    sec.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
+      const hoy = new Date(), q = b.dataset.q;
+      if(q === 'hoy'){ f.desde = f.hasta = histDia(hoy); }
+      else if(q === '7'){ const d = new Date(); d.setDate(d.getDate() - 6); f.desde = histDia(d); f.hasta = histDia(hoy); }
+      else if(q === 'mes'){ f.desde = histDia(new Date(hoy.getFullYear(), hoy.getMonth(), 1)); f.hasta = histDia(hoy); }
+      else { f.desde = f.hasta = ''; }
+      sec.querySelector('[data-h="desde"]').value = f.desde; sec.querySelector('[data-h="hasta"]').value = f.hasta;
+      histPintar(gestor, true);
+    }));
+    if(asigHist.rows === null && !asigHist.cargando) cargarHistorico(gestor); else histPintar(gestor);
+  }
+  function histPintar(gestor, soloLista){
+    const root = histRoot(gestor); if(!root) return;
+    const sec = root.querySelector('.hist'); if(!sec) return;
+    const list = sec.querySelector('.hlist'), f = asigHist.f;
+    if(asigHist.rows === null || asigHist.cargando && asigHist.rows === null){ list.innerHTML = '<p class="muted" style="margin:0">Cargando…</p>'; return; }
+    // opciones de técnico (de lo que hay en el histórico + técnicos asignables)
+    const selT = sec.querySelector('[data-h="tec"]');
+    if(selT){
+      const m = new Map();
+      asigTecnicos.forEach(t => m.set(t.id, t.nombre || '—'));
+      asigHist.rows.forEach(a => { if(!m.has(a.tecnico_id)) m.set(a.tecnico_id, a.tecnico_nombre || '—'); });
+      const opts = [...m.entries()].sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'es'));
+      const sig = opts.map(o => o[0]).join(',');
+      if(selT.dataset.sig !== sig){
+        selT.innerHTML = '<option value="">Todos</option>' + opts.map(([id, n]) => `<option value="${escapeHtml(id)}">${escapeHtml(n)}</option>`).join('');
+        selT.dataset.sig = sig;
+      }
+      selT.value = f.tec;
+    }
+    const q = f.q.trim().toLowerCase();
+    const filas = asigHist.rows.filter(a => {
+      const dia = histDia(a.creado);
+      if(f.desde && dia < f.desde) return false;
+      if(f.hasta && dia > f.hasta) return false;
+      if(gestor && f.tec && a.tecnico_id !== f.tec) return false;
+      if(f.estado && histEstado(a) !== f.estado) return false;
+      if(q){
+        const o = asigObra(a);
+        const t = [(o && o.direccion) || a.obra_direccion, o && o.poblacion, o && o.provincia].join(' ').toLowerCase();
+        if(!t.includes(q)) return false;
+      }
+      return true;
+    });
+    const n = sec.querySelector('[data-hn]'); if(n) n.textContent = filas.length + ' asignación' + (filas.length === 1 ? '' : 'es');
+    if(!filas.length){ list.style.maxHeight = ''; list.innerHTML = '<div class="empty-state">No hay asignaciones con estos filtros.</div>'; return; }
+    const dias = {};
+    filas.forEach(a => { (dias[histDia(a.creado)] = dias[histDia(a.creado)] || []).push(a); });
+    list.innerHTML = Object.keys(dias).sort().reverse().map(d => {
+      const arr = dias[d];
+      const tit = new Date(d + 'T12:00:00').toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+      const rows = arr.map(a => {
+        const o = asigObra(a), est = histEstado(a);
+        const dir = (o && o.direccion) || a.obra_direccion || 'Obra';
+        const lugar = o ? [o.poblacion, o.provincia].filter(Boolean).join(', ') : '';
+        const meta = [lugar, gestor ? (a.tecnico_nombre || asigNombreTec(a.tecnico_id)) : '', (a.asignado_por_nombre ? 'por ' + a.asignado_por_nombre : '') + ' · ' + histHora(a.creado), a.cerrada_en ? (est === 'retirada' ? 'avisado ' : 'cerrada ') + histFechaCorta(a.cerrada_en) + ' ' + histHora(a.cerrada_en) : '', a.nota || ''].filter(Boolean);
+        return `<div class="hrow"><div class="t"><b>${escapeHtml(dir)}</b><span>${escapeHtml(meta.join(' · '))}</span></div><span class="hst ${est}">${HIST_LABEL[est]}</span></div>`;
+      }).join('');
+      const porT = gestor ? new Set(arr.map(a => a.tecnico_id)).size : 0;
+      return `<div class="hday">${escapeHtml(tit)}<span>${arr.length} obra${arr.length === 1 ? '' : 's'}${gestor ? ' · ' + porT + ' técnico' + (porT === 1 ? '' : 's') : ''}</span></div>${rows}`;
+    }).join('');
+    // altura = 7 filas visibles; el resto con barra lateral
+    list.style.maxHeight = '';
+    const hr = list.querySelectorAll('.hrow');
+    if(hr.length > 7) list.style.maxHeight = Math.max(120, hr[7].offsetTop - 2) + 'px';
   }
 
   // ----- Coordinador: pestaña «Asignar» -----
@@ -3433,7 +3798,9 @@ setTimeout(window.hideIntro, 15000);
           <div class="as-actions"><button class="btn-primary" id="as-go" ${puede?'':'disabled'}>Compartir</button></div>
         </section></div>
       <h3 style="margin:18px 0 12px;font-size:14px;font-weight:500">Asignadas por técnico</h3>
-      ${tarjetas ? `<div class="as-grid">${tarjetas}</div>` : '<div class="empty-state">Ningún técnico tiene obras asignadas ahora mismo.</div>'}`;
+      ${tarjetas ? `<div class="as-grid">${tarjetas}</div>` : '<div class="empty-state">Ningún técnico tiene obras asignadas ahora mismo.</div>'}
+      ${histSection(true)}`;
+    histInit(true);
     body.querySelectorAll('[data-sel]').forEach(b => b.addEventListener('click', () => { bagLoad(); bag.delete(b.dataset.sel); bagSave(); renderAsignar(); renderMarkers(); renderTable(); }));
     body.querySelectorAll('[data-tec]').forEach(c => c.addEventListener('change', () => { if(c.checked) asigSel.add(c.dataset.tec); else asigSel.delete(c.dataset.tec); renderAsignar(); }));
     body.querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => quitarAsignacion(b.dataset.quitar)));
@@ -3454,7 +3821,8 @@ setTimeout(window.hideIntro, 15000);
     const a = asigData.find(x => String(x.id) === String(aid)); if(!a) return;
     const o = asigObra(a);
     if(!confirm(`¿Quitar «${(o && o.direccion) || a.obra_direccion || 'esta obra'}» a ${a.tecnico_nombre || asigNombreTec(a.tecnico_id)}?`)) return;
-    const {error} = await supabaseClient.from('asignaciones').delete().eq('id', a.id);
+    const quien = currentProfile?.nombre || currentProfile?.email || '';
+    const {error} = await supabaseClient.from('asignaciones').update({estado:'retirada', visto:false, nota:`Retirada por ${quien}`}).eq('id', a.id);
     if(error){ alert('No se pudo quitar la obra.\n\n' + (error.message || error)); return; }
     asigData = asigData.filter(x => String(x.id) !== String(aid));
     asigRefrescar();
@@ -3543,7 +3911,7 @@ setTimeout(window.hideIntro, 15000);
     $('view-title').textContent = TITULOS[v] || v;
     document.body.classList.remove('nav-open');
     updateNav();
-    if(v === 'mapa') requestAnimationFrame(() => map.invalidateSize(true));
+    if(v === 'mapa') requestAnimationFrame(() => { map.invalidateSize(true); renderMapaCards(); });
     if(v === 'usuarios') loadUsers();
     if(v === 'borradas') loadBorradas();
     if(v === 'estadisticas') renderEstadisticas();
@@ -3664,7 +4032,7 @@ setTimeout(window.hideIntro, 15000);
     const vmin = Math.min(...ms.map(m => m.ab)), vmax = Math.max(...ms.map(m => m.ab)), rg = Math.max(1, vmax - vmin);
     const pts = ms.map((m,i) => ((i + .5) * 10) + ',' + (88 - (m.ab - vmin) / rg * 76).toFixed(1)).join(' ');
     const selM = r[0].slice(0,7) === r[1].slice(0,7) ? r[0].slice(0,7) : '';
-    const graf = `<div class="mchart"><svg class="mline" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#4f6bff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${ms.map(m => `<div class="mc${m.k === selM ? ' sel' : ''}" data-mes="${m.k}" title="${m.l}: ${m.n} nuevas, ${m.t} terminadas, ${m.ab} pendientes acumuladas"><div class="bars"><i style="height:${m.n/mx*100}%"></i><i class="t" style="height:${m.t/mx*100}%"></i></div><span>${m.l}</span><em>${m.n}/${m.t}</em><em class="ab">${m.ab}</em></div>`).join('')}</div><p class="muted"><span class="lg"></span> Nuevas <span class="lg t"></span> Terminadas <span class="lg ab"></span> Pendientes acumuladas</p>`;
+    const graf = `<div class="mchart"><svg class="mline" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#4f6bff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${ms.map(m => `<div class="mc${m.k === selM ? ' sel' : ''}" data-mes="${m.k}" title="${m.l}: ${m.n} nuevas, ${m.t} terminadas, ${m.ab} pendientes acumuladas"><div class="bars"><i style="height:${m.n/mx*100}%"></i><i class="t" style="height:${m.t/mx*100}%"></i></div><span>${m.l}</span><em>${m.n}/${m.t}</em><em class="ab">${m.ab}</em></div>`).join('')}</div><p class="muted"><span class="dl-l"></span> Nuevas <span class="lg t"></span> Terminadas <span class="lg ab"></span> Pendientes acumuladas</p>`;
     // ----- por provincia -----
     const gp = {}; obras.forEach(o => { (gp[o.provincia || 'SIN PROVINCIA'] = gp[o.provincia || 'SIN PROVINCIA'] || []).push(o); });
     const filasP = Object.entries(gp).map(([k,l]) => { const n = l.filter(o => enRango(o.creado, r)).length, t = l.filter(o => enRango(FT.get(o), r)).length, a = l.filter(o => o.estado !== 'DESCARTADA' && !FT.get(o)).length; return {k, n, t, a, p: (t + a) ? Math.round(t / (t + a) * 100) : null}; }).filter(f => f.n || f.t || f.a).sort((x,y) => y.a - x.a);
@@ -3772,6 +4140,7 @@ setTimeout(window.hideIntro, 15000);
   map.getContainer().addEventListener('touchmove', e => { if(e.touches.length > 1) ocultarFiltros(); }, {passive:true});
   map.getContainer().addEventListener('pointerdown', ocultarFiltros, {passive:true});
   map.getContainer().addEventListener('wheel', ocultarFiltros, {passive:true});
+  addClearBtn($('f-search')); addClearBtn($('map-search-input'));
   $('map-search-input').addEventListener('focus', ocultarFiltros);
   $('map-search-btn').addEventListener('click', ocultarFiltros);
   $('filt-btn').addEventListener('click', () => setFiltrosColapsados(!$('filters').classList.contains('collapsed')));
@@ -3826,8 +4195,8 @@ setTimeout(window.hideIntro, 15000);
     if(!o || !Number.isFinite(Number(o.lat)) || !Number.isFinite(Number(o.lon))){ showShareToast('Esta obra no tiene coordenadas'); return; }
     // Si algún filtro activo (de una tarjeta de Resumen, la bolsa, etc.) oculta la obra, se quitan los filtros para poder verla
     if(!getFiltered().some(x => String(x.id) === String(o.id))){ resetFiltros(true); bagOnly = false; renderFiltros(); }
-    setView('mapa');
-    setTimeout(() => { map.invalidateSize(true); map.setView([o.lat,o.lon], 17); markersById[o.id]?.openPopup(); }, 80);
+    if(curView !== 'mapa') setView('mapa');
+    setTimeout(() => { map.invalidateSize(true); map.setView([o.lat,o.lon], 17); markersById[o.id]?.openPopup(); destacarCardMapa(o.id); }, 80);
   }
   document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.nav;

@@ -211,7 +211,7 @@ function upd(){var km=parseFloat($("k").value),box=$("r"),tt=$("t").value,pern=e
  if(pern){var vv=esViernes($("d").value),cb=$("bk").checked;
   box.innerHTML='<div class="res '+(vv?"no":"yes")+'">'+(vv?"Sin dieta: los viernes no cuentan":"✅ Dieta "+(find(tt)||tt)+": "+eur(cb?50:40)+(cb?" (con desayuno)":" (sin desayuno)"))+"</div>";return}
  if(isNaN(km)){box.innerHTML="";return}
- var vi=esViernes($("d").value),yes=km>S.set.km&&!vi,av=(KAUTO&&!vi&&km>=S.set.km*.6&&km<=S.set.km*1.3)?'<div style="font-size:.8rem;color:var(--warn);margin-top:6px">⚠ Comprueba los km reales en tu navegador. Se recordarán para la próxima vez.</div>':"";
+ var vi=esViernes($("d").value),yes=km>S.set.km&&!vi,av=(KAUTO&&!vi&&km>=S.set.km*.6&&km<=S.set.km*1.3)?'<div style="font-size:.8rem;color:var(--warn);margin-top:6px">⚠ Km estimados en línea recta: cerca del límite, comprueba los km reales en tu navegador y corrígelos. Se recordarán para la próxima vez.</div>':"";
  box.innerHTML='<div class="res '+(yes?"yes":"no")+'">'+(yes?"✅ Hay dieta: "+eur(S.set.rate):(vi?"Sin dieta: los viernes no cuentan":"Sin dieta ("+km+" km, mínimo más de "+S.set.km+")"))+"</div>"+av}
 function limpiaPob(){KAUTO=false;$("t").value="";$("k").value="";$("bk").checked=false;$("tc").hidden=true;clearTimeout(geoT);upd()}
 $("tc").addEventListener("click",function(){limpiaPob();$("t").focus()});
