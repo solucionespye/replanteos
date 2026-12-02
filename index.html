@@ -3561,7 +3561,6 @@ setTimeout(window.hideIntro, 15000);
     }catch(e){ console.warn('técnicos asignables no disponibles', e); asigTecnicos = []; }
   }
   function asigRefrescar(){
-    if(asigHist.rows !== null && !asigHist.cargando && (curView === 'asignar' || curView === 'asignadas')) setTimeout(() => cargarHistorico(curView === 'asignar'), 0);
     updateBadges();
     renderMarkersAsig();
     if(curView === 'asignar') renderAsignar();
@@ -3586,7 +3585,7 @@ setTimeout(window.hideIntro, 15000);
   function pararAsignaciones(){
     clearTimeout(asigTimer);
     if(asigChannel){ try{ supabaseClient.removeChannel(asigChannel); }catch(_){} asigChannel = null; }
-    asigData = []; asigTecnicos = []; asigSel = new Set(); asigHist.rows = null;
+    asigData = []; asigTecnicos = []; asigSel = new Set();
     (asigPulses || []).forEach(m => map.removeLayer(m)); asigPulses = [];
   }
 
@@ -3660,8 +3659,7 @@ setTimeout(window.hideIntro, 15000);
     }).join('');
     body.innerHTML = avisosHtml + (lista.length
       ? `<p class="count-line" style="margin:0 0 12px">${lista.length} obra${lista.length===1?'':'s'} asignada${lista.length===1?'':'s'}</p><div class="as-grid">${lista.map(({a,o}) => obraCardHTML(o, {a})).join('')}</div>`
-      : '<div class="empty-state">No tienes obras asignadas.</div>') + histSection(false);
-    histInit(false);
+      : '<div class="empty-state">No tienes obras asignadas.</div>');
     body.querySelectorAll('[data-aviso]').forEach(b => b.addEventListener('click', () => cerrarAsignacion(b.dataset.aviso)));
     body.querySelectorAll('.ob [data-action]').forEach(btn => btn.addEventListener('click', () => {
       const art = btn.closest('.ob'), o = obras.find(x => String(x.id) === art.dataset.id), a = btn.dataset.action; if(!o) return;
@@ -3676,114 +3674,6 @@ setTimeout(window.hideIntro, 15000);
     marcarVistas();
   }
 
-
-  // ----- Histórico de asignaciones (coordinador: todas; técnico: las suyas) -----
-  var asigHist = {rows:null, cargando:false, f:{desde:'', hasta:'', tec:'', estado:'', q:''}};
-  const histDia = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-CA'); };
-  const histHora = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}); };
-  const histFechaCorta = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('es-ES', {day:'numeric', month:'numeric', year:'numeric'}); };
-  const histEstado = a => a.estado === 'activa' ? 'activa' : ((a.estado === 'retirada' || (a.estado === 'cerrada' && a.nota)) ? 'retirada' : 'cerrada');
-  const HIST_LABEL = {activa:'Activa', cerrada:'Cerrada', retirada:'Retirada'};
-  async function cargarHistorico(gestor){
-    if(!currentUser) return;
-    asigHist.cargando = true; histPintar(gestor);
-    try{
-      const {data, error} = await supabaseClient.from('asignaciones').select('*').order('creado', {ascending:false}).limit(3000);
-      if(error) throw error;
-      asigHist.rows = data || [];
-    }catch(e){ console.warn('histórico no disponible', e); asigHist.rows = []; }
-    asigHist.cargando = false; histPintar(gestor);
-  }
-  function histRoot(gestor){ return $(gestor ? 'asignar-body' : 'asignadas-body'); }
-  function histSection(gestor){
-    const f = asigHist.f;
-    const hoy = histDia(new Date());
-    return `<section class="card hist" style="margin-top:18px"><h3>Histórico de asignaciones<span class="n" data-hn></span></h3>
-      <div class="hq"><button type="button" class="chip" data-q="hoy">Hoy</button><button type="button" class="chip" data-q="7">Últimos 7 días</button><button type="button" class="chip" data-q="mes">Este mes</button><button type="button" class="chip" data-q="todo">Todo</button></div>
-      <div class="hf">
-        <label>Desde<input type="date" data-h="desde" value="${escapeHtml(f.desde)}" max="${hoy}"></label>
-        <label>Hasta<input type="date" data-h="hasta" value="${escapeHtml(f.hasta)}" max="${hoy}"></label>
-        ${gestor ? '<label>Técnico<select data-h="tec"><option value="">Todos</option></select></label>' : ''}
-        <label>Estado<select data-h="estado"><option value="">Todos</option><option value="activa">Activas</option><option value="cerrada">Cerradas</option><option value="retirada">Retiradas</option></select></label>
-        <label>Buscar<input type="text" data-h="q" placeholder="Dirección o población" value="${escapeHtml(f.q)}"></label>
-      </div>
-      <div class="hlist"></div></section>`;
-  }
-  function histInit(gestor){
-    const root = histRoot(gestor); if(!root) return;
-    const sec = root.querySelector('.hist'); if(!sec) return;
-    const f = asigHist.f;
-    const est = sec.querySelector('[data-h="estado"]'); if(est) est.value = f.estado;
-    sec.querySelectorAll('input[data-h="q"]').forEach(addClearBtn);
-    sec.querySelectorAll('[data-h]').forEach(el => el.addEventListener(el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change', () => {
-      f[el.dataset.h] = el.value; histPintar(gestor, true);
-    }));
-    sec.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
-      const hoy = new Date(), q = b.dataset.q;
-      if(q === 'hoy'){ f.desde = f.hasta = histDia(hoy); }
-      else if(q === '7'){ const d = new Date(); d.setDate(d.getDate() - 6); f.desde = histDia(d); f.hasta = histDia(hoy); }
-      else if(q === 'mes'){ f.desde = histDia(new Date(hoy.getFullYear(), hoy.getMonth(), 1)); f.hasta = histDia(hoy); }
-      else { f.desde = f.hasta = ''; }
-      sec.querySelector('[data-h="desde"]').value = f.desde; sec.querySelector('[data-h="hasta"]').value = f.hasta;
-      histPintar(gestor, true);
-    }));
-    if(asigHist.rows === null && !asigHist.cargando) cargarHistorico(gestor); else histPintar(gestor);
-  }
-  function histPintar(gestor, soloLista){
-    const root = histRoot(gestor); if(!root) return;
-    const sec = root.querySelector('.hist'); if(!sec) return;
-    const list = sec.querySelector('.hlist'), f = asigHist.f;
-    if(asigHist.rows === null || asigHist.cargando && asigHist.rows === null){ list.innerHTML = '<p class="muted" style="margin:0">Cargando…</p>'; return; }
-    // opciones de técnico (de lo que hay en el histórico + técnicos asignables)
-    const selT = sec.querySelector('[data-h="tec"]');
-    if(selT){
-      const m = new Map();
-      asigTecnicos.forEach(t => m.set(t.id, t.nombre || '—'));
-      asigHist.rows.forEach(a => { if(!m.has(a.tecnico_id)) m.set(a.tecnico_id, a.tecnico_nombre || '—'); });
-      const opts = [...m.entries()].sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'es'));
-      const sig = opts.map(o => o[0]).join(',');
-      if(selT.dataset.sig !== sig){
-        selT.innerHTML = '<option value="">Todos</option>' + opts.map(([id, n]) => `<option value="${escapeHtml(id)}">${escapeHtml(n)}</option>`).join('');
-        selT.dataset.sig = sig;
-      }
-      selT.value = f.tec;
-    }
-    const q = f.q.trim().toLowerCase();
-    const filas = asigHist.rows.filter(a => {
-      const dia = histDia(a.creado);
-      if(f.desde && dia < f.desde) return false;
-      if(f.hasta && dia > f.hasta) return false;
-      if(gestor && f.tec && a.tecnico_id !== f.tec) return false;
-      if(f.estado && histEstado(a) !== f.estado) return false;
-      if(q){
-        const o = asigObra(a);
-        const t = [(o && o.direccion) || a.obra_direccion, o && o.poblacion, o && o.provincia].join(' ').toLowerCase();
-        if(!t.includes(q)) return false;
-      }
-      return true;
-    });
-    const n = sec.querySelector('[data-hn]'); if(n) n.textContent = filas.length + ' asignación' + (filas.length === 1 ? '' : 'es');
-    if(!filas.length){ list.style.maxHeight = ''; list.innerHTML = '<div class="empty-state">No hay asignaciones con estos filtros.</div>'; return; }
-    const dias = {};
-    filas.forEach(a => { (dias[histDia(a.creado)] = dias[histDia(a.creado)] || []).push(a); });
-    list.innerHTML = Object.keys(dias).sort().reverse().map(d => {
-      const arr = dias[d];
-      const tit = new Date(d + 'T12:00:00').toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
-      const rows = arr.map(a => {
-        const o = asigObra(a), est = histEstado(a);
-        const dir = (o && o.direccion) || a.obra_direccion || 'Obra';
-        const lugar = o ? [o.poblacion, o.provincia].filter(Boolean).join(', ') : '';
-        const meta = [lugar, gestor ? (a.tecnico_nombre || asigNombreTec(a.tecnico_id)) : '', (a.asignado_por_nombre ? 'por ' + a.asignado_por_nombre : '') + ' · ' + histHora(a.creado), a.cerrada_en ? (est === 'retirada' ? 'avisado ' : 'cerrada ') + histFechaCorta(a.cerrada_en) + ' ' + histHora(a.cerrada_en) : '', a.nota || ''].filter(Boolean);
-        return `<div class="hrow"><div class="t"><b>${escapeHtml(dir)}</b><span>${escapeHtml(meta.join(' · '))}</span></div><span class="hst ${est}">${HIST_LABEL[est]}</span></div>`;
-      }).join('');
-      const porT = gestor ? new Set(arr.map(a => a.tecnico_id)).size : 0;
-      return `<div class="hday">${escapeHtml(tit)}<span>${arr.length} obra${arr.length === 1 ? '' : 's'}${gestor ? ' · ' + porT + ' técnico' + (porT === 1 ? '' : 's') : ''}</span></div>${rows}`;
-    }).join('');
-    // altura = 7 filas visibles; el resto con barra lateral
-    list.style.maxHeight = '';
-    const hr = list.querySelectorAll('.hrow');
-    if(hr.length > 7) list.style.maxHeight = Math.max(120, hr[7].offsetTop - 2) + 'px';
-  }
 
   // ----- Coordinador: pestaña «Asignar» -----
   const asigNombreTec = id => (asigTecnicos.find(t => t.id === id) || {}).nombre || (asigData.find(a => a.tecnico_id === id) || {}).tecnico_nombre || '—';
@@ -3815,9 +3705,7 @@ setTimeout(window.hideIntro, 15000);
           <div class="as-actions"><button class="btn-primary" id="as-go" ${puede?'':'disabled'}>Compartir</button></div>
         </section></div>
       <h3 style="margin:18px 0 12px;font-size:14px;font-weight:500">Asignadas por técnico</h3>
-      ${tarjetas ? `<div class="as-grid">${tarjetas}</div>` : '<div class="empty-state">Ningún técnico tiene obras asignadas ahora mismo.</div>'}
-      ${histSection(true)}`;
-    histInit(true);
+      ${tarjetas ? `<div class="as-grid">${tarjetas}</div>` : '<div class="empty-state">Ningún técnico tiene obras asignadas ahora mismo.</div>'}`;
     body.querySelectorAll('[data-sel]').forEach(b => b.addEventListener('click', () => { bagLoad(); bag.delete(b.dataset.sel); bagSave(); renderAsignar(); renderMarkers(); renderTable(); }));
     body.querySelectorAll('[data-tec]').forEach(c => c.addEventListener('change', () => { if(c.checked) asigSel.add(c.dataset.tec); else asigSel.delete(c.dataset.tec); renderAsignar(); }));
     body.querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => quitarAsignacion(b.dataset.quitar)));
