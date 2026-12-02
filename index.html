@@ -753,6 +753,8 @@ html:not([data-theme=dark]) #side button.nv#install-btn{color:#2f55e0}
 #view-trasmisiones{padding:0;position:relative;overflow:hidden}
 #trasmisiones-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
 #trasmisiones-frame.full{position:fixed;z-index:3000;background:#000}
+#view-suc{padding:0;position:relative;overflow:hidden}
+#suc-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
 #view-automacro{padding:0;position:relative;overflow:hidden}
 #automacro-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
 .card,.cols>*{min-width:0}
@@ -958,6 +960,7 @@ setTimeout(window.hideIntro, 15000);
  <button class="nv" data-nav="croquis" id="nav-croquis" style="display:none">Croquis</button>
  <button class="nv" data-nav="planillas" id="nav-planillas" style="display:none">Planillas</button>
  <button class="nv" data-nav="trasmisiones" id="nav-trasmisiones" style="display:none">Trasmisiones</button>
+ <button class="nv" data-nav="suc" id="nav-suc" style="display:none">Suc</button>
  <button class="nv" data-nav="dietas" id="nav-dietas" style="display:none">Dietas</button>
  <button class="nv" data-nav="automacro" id="nav-automacro" style="display:none">AutoMacro</button>
  <button class="nv" data-nav="borradas" id="nav-borradas" style="display:none">Obras borradas</button>
@@ -1011,6 +1014,7 @@ setTimeout(window.hideIntro, 15000);
  <section class="view" id="view-croquis" hidden><iframe id="croquis-frame" title="Croquis de obra" allow="clipboard-write; web-share; downloads"></iframe></section>
  <section class="view" id="view-planillas" hidden><iframe id="planillas-frame" title="Planillas" allow="clipboard-write; web-share; geolocation; downloads"></iframe></section>
  <section class="view" id="view-trasmisiones" hidden><iframe id="trasmisiones-frame" title="Trasmisiones" allow="camera; geolocation"></iframe></section>
+ <section class="view" id="view-suc" hidden><iframe id="suc-frame" title="Suc" allow="camera; geolocation; clipboard-write; web-share; downloads"></iframe></section>
  <section class="view" id="view-automacro" hidden><iframe id="automacro-frame" title="AutoMacro Studio" allow="clipboard-write; downloads"></iframe></section>
  <section class="view" id="view-dietas" hidden><iframe id="dietas-frame" title="Control de dietas cobradas" allow="clipboard-write; web-share"></iframe></section>
  <section class="view" id="view-descargas" hidden>
@@ -1022,7 +1026,7 @@ setTimeout(window.hideIntro, 15000);
   </div>
  </section>
  <section class="view" id="view-usuarios" hidden>
-  <div class="uhead"><p class="muted">El Superadmin decide qué provincias puede ver cada usuario y si accede a Dietas, Trasmisiones, AutoMacro, Croquis y Planillas. Sin provincias marcadas, el usuario ve todas.</p><button class="btn-pri" id="new-user-btn">Nuevo usuario</button></div><div id="users-list-wrap"></div></section>
+  <div class="uhead"><p class="muted">El Superadmin decide qué provincias puede ver cada usuario y si accede a Dietas, Trasmisiones, Suc, AutoMacro, Croquis y Planillas. Sin provincias marcadas, el usuario ve todas.</p><button class="btn-pri" id="new-user-btn">Nuevo usuario</button></div><div id="users-list-wrap"></div></section>
  <section class="view" id="view-borradas" hidden>
   <div class="uhead"><p class="muted">Registro de las obras eliminadas (las 200 más recientes). Solo lo ve el Superadmin.</p><button class="btn-pri" id="refresh-borradas-btn">Actualizar</button></div><div id="borradas-list-wrap"></div></section>
 </main></div>
@@ -1478,6 +1482,9 @@ setTimeout(window.hideIntro, 15000);
   //   Croquis y Planillas → igual que AutoMacro: solo quien el Superadmin marque.
   const accesoCroquisDe = u => typeof u?.acceso_croquis === 'boolean' ? u.acceso_croquis : false;
   const accesoPlanillasDe = u => typeof u?.acceso_planillas === 'boolean' ? u.acceso_planillas : false;
+  //   Suc → igual que AutoMacro: solo quien el Superadmin marque.
+  const accesoSucDe = u => typeof u?.acceso_suc === 'boolean' ? u.acceso_suc : false;
+  function canUseSuc(){ return isSuperadmin() || (currentProfile?.activo === true && accesoSucDe(currentProfile)); }
   function canUseCroquis(){ return isSuperadmin() || (currentProfile?.activo === true && accesoCroquisDe(currentProfile)); }
   function canUsePlanillas(){ return isSuperadmin() || (currentProfile?.activo === true && accesoPlanillasDe(currentProfile)); }
   function canUseAutomacro(){ return isSuperadmin() || (currentProfile?.activo === true && accesoAutomacroDe(currentProfile)); }
@@ -1508,7 +1515,8 @@ setTimeout(window.hideIntro, 15000);
   }
 
   async function loadUserProfile(user){
-    let {data,error}=await supabaseClient.from('usuarios').select('id,nombre,email,rol,activo,debeCambiarPassword,provincias,acceso_dietas,acceso_trasmisiones,acceso_automacro,acceso_croquis,acceso_planillas').eq('id',user.id).single();
+    let {data,error}=await supabaseClient.from('usuarios').select('id,nombre,email,rol,activo,debeCambiarPassword,provincias,acceso_dietas,acceso_trasmisiones,acceso_automacro,acceso_croquis,acceso_planillas,acceso_suc').eq('id',user.id).single();
+    if(error){ ({data,error}=await supabaseClient.from('usuarios').select('id,nombre,email,rol,activo,debeCambiarPassword,provincias,acceso_dietas,acceso_trasmisiones,acceso_automacro,acceso_croquis,acceso_planillas').eq('id',user.id).single()); }   // por si aún no existe la columna acceso_suc
     if(error){ ({data,error}=await supabaseClient.from('usuarios').select('id,nombre,email,rol,activo,debeCambiarPassword,provincias,acceso_dietas,acceso_trasmisiones,acceso_automacro').eq('id',user.id).single()); }   // por si aún no existen las columnas acceso_croquis / acceso_planillas
     if(error){ ({data,error}=await supabaseClient.from('usuarios').select('id,nombre,email,rol,activo,debeCambiarPassword,provincias,acceso_dietas,acceso_trasmisiones').eq('id',user.id).single()); }   // por si aún no existe la columna acceso_automacro
     if(error){ ({data,error}=await supabaseClient.from('usuarios').select('id,nombre,email,rol,activo,debeCambiarPassword,provincias').eq('id',user.id).single()); }   // por si aún no existen las columnas de acceso a Dietas/Trasmisiones
@@ -1599,13 +1607,15 @@ setTimeout(window.hideIntro, 15000);
       if(!canUseDietas()) $('dietas-frame').removeAttribute('src');
       $('nav-trasmisiones').style.display=canUseTrasmisiones() ? '' : 'none';
       if(!canUseTrasmisiones()) $('trasmisiones-frame').removeAttribute('src');
+      $('nav-suc').style.display=canUseSuc() ? '' : 'none';
+      if(!canUseSuc()) $('suc-frame').removeAttribute('src');
       $('nav-automacro').style.display=canUseAutomacro() ? '' : 'none';
       if(!canUseAutomacro()) $('automacro-frame').removeAttribute('src');
       $('nav-croquis').style.display=canUseCroquis() ? '' : 'none';
       if(!canUseCroquis()) $('croquis-frame').removeAttribute('src');
       $('nav-planillas').style.display=canUsePlanillas() ? '' : 'none';
       if(!canUsePlanillas()) $('planillas-frame').removeAttribute('src');
-      $('nav-h-herr').style.display=(canUseCroquis()||canUsePlanillas()||canUseTrasmisiones()||canUseDietas()||canUseAutomacro()||isSuperadmin()) ? '' : 'none';
+      $('nav-h-herr').style.display=(canUseCroquis()||canUsePlanillas()||canUseTrasmisiones()||canUseSuc()||canUseDietas()||canUseAutomacro()||isSuperadmin()) ? '' : 'none';
       $('nav-asignar').style.display=isGestor() ? '' : 'none';
       $('nav-bolsa').style.display='none';   // la bolsa ya no se usa en el perfil técnico
       $('nav-asignadas').style.display=isTecnicoRol() ? '' : 'none';
@@ -3775,7 +3785,7 @@ setTimeout(window.hideIntro, 15000);
 
   // ---------- VISTAS Y MENÚ LATERAL ----------
   let curView = 'resumen';
-  const TITULOS = {resumen:'Resumen', estadisticas:'Estadísticas', mapa:'Mapa', obras:'Obras', usuarios:'Usuarios y acceso', descargas:'Plantillas', croquis:'Croquis', planillas:'Planillas', dietas:'Dietas', trasmisiones:'Trasmisiones', automacro:'AutoMacro', borradas:'Obras borradas', asignar:'Asignar', asignadas:'Asignadas'};
+  const TITULOS = {resumen:'Resumen', estadisticas:'Estadísticas', mapa:'Mapa', obras:'Obras', usuarios:'Usuarios y acceso', descargas:'Plantillas', croquis:'Croquis', planillas:'Planillas', dietas:'Dietas', trasmisiones:'Trasmisiones', suc:'Suc', automacro:'AutoMacro', borradas:'Obras borradas', asignar:'Asignar', asignadas:'Asignadas'};
   function syncDietasTema(){
     try{ const d = $('dietas-frame').contentDocument; if(d && d.documentElement) d.documentElement.setAttribute('data-theme', document.documentElement.dataset.theme || 'dark'); }catch(_){}
   }
@@ -3795,6 +3805,7 @@ setTimeout(window.hideIntro, 15000);
   function setView(v){
     if(v === 'dietas' && !canUseDietas()) v = 'resumen';
     if(v === 'trasmisiones' && !canUseTrasmisiones()) v = 'resumen';
+    if(v === 'suc' && !canUseSuc()) v = 'resumen';
     if(v === 'automacro' && !canUseAutomacro()) v = 'resumen';
     if(v === 'croquis' && !canUseCroquis()) v = 'resumen';
     if(v === 'planillas' && !canUsePlanillas()) v = 'resumen';
@@ -3806,6 +3817,7 @@ setTimeout(window.hideIntro, 15000);
     $('alert-overlay').classList.remove('show');   // ni la de Replanteos próximos
     if(v === 'croquis'){ const f = $('croquis-frame'); if(!f.getAttribute('src')) f.setAttribute('src', 'croquis.html'); }
     if(v === 'planillas'){ const f = $('planillas-frame'); if(!f.getAttribute('src')) f.setAttribute('src', 'planillas.html'); }
+    if(v === 'suc'){ const f = $('suc-frame'); if(!f.getAttribute('src')) f.setAttribute('src', 'suc.html'); }
     if(v === 'automacro'){ const f = $('automacro-frame'); if(!f.getAttribute('src')) f.setAttribute('src', 'automacro.html'); }
     if(v === 'dietas'){ const f = $('dietas-frame'); if(!f.getAttribute('src')) f.setAttribute('src', 'dietas.html'); }
     if(v === 'trasmisiones'){ const f = $('trasmisiones-frame'); if(!f.getAttribute('src')) f.setAttribute('src', 'trasmisiones.html'); } else { $('trasmisiones-frame').classList.remove('full'); }
@@ -4130,14 +4142,14 @@ setTimeout(window.hideIntro, 15000);
   $('scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   // ---------- USUARIOS Y ACCESO POR PROVINCIAS ----------
-  let editingUser = null, selProv = new Set(), usersCache = [], selDietas = true, selTras = false, selAuto = false, selCroq = false, selPlan = false;
+  let editingUser = null, selProv = new Set(), usersCache = [], selDietas = true, selTras = false, selAuto = false, selCroq = false, selPlan = false, selSuc = false;
   function renderModChips(){
     const sup = $('u-role').value === 'superadmin';
-    const d = sup || selDietas, t = sup || selTras, a = sup || selAuto, cq = sup || selCroq, pl = sup || selPlan;
-    $('u-mods').innerHTML = `<button type="button" class="chip${d?' on':''}" data-m="dietas">Dietas</button><button type="button" class="chip${t?' on':''}" data-m="tras">Trasmisiones</button><button type="button" class="chip${a?' on':''}" data-m="auto">AutoMacro</button><button type="button" class="chip${cq?' on':''}" data-m="croq">Croquis</button><button type="button" class="chip${pl?' on':''}" data-m="plan">Planillas</button>`;
-    $('u-mods').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { if(c.dataset.m === 'dietas') selDietas = !selDietas; else if(c.dataset.m === 'tras') selTras = !selTras; else if(c.dataset.m === 'croq') selCroq = !selCroq; else if(c.dataset.m === 'plan') selPlan = !selPlan; else selAuto = !selAuto; renderModChips(); }));
+    const d = sup || selDietas, t = sup || selTras, a = sup || selAuto, cq = sup || selCroq, pl = sup || selPlan, sc = sup || selSuc;
+    $('u-mods').innerHTML = `<button type="button" class="chip${d?' on':''}" data-m="dietas">Dietas</button><button type="button" class="chip${t?' on':''}" data-m="tras">Trasmisiones</button><button type="button" class="chip${sc?' on':''}" data-m="suc">Suc</button><button type="button" class="chip${a?' on':''}" data-m="auto">AutoMacro</button><button type="button" class="chip${cq?' on':''}" data-m="croq">Croquis</button><button type="button" class="chip${pl?' on':''}" data-m="plan">Planillas</button>`;
+    $('u-mods').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { if(c.dataset.m === 'dietas') selDietas = !selDietas; else if(c.dataset.m === 'tras') selTras = !selTras; else if(c.dataset.m === 'croq') selCroq = !selCroq; else if(c.dataset.m === 'plan') selPlan = !selPlan; else if(c.dataset.m === 'suc') selSuc = !selSuc; else selAuto = !selAuto; renderModChips(); }));
     $('u-mods').style.opacity = sup ? .4 : 1; $('u-mods').style.pointerEvents = sup ? 'none' : '';
-    $('u-mods-note').textContent = sup ? 'El Superadmin accede a todo.' : (d || t || a || cq || pl ? '' : 'Sin acceso a ningún módulo.');
+    $('u-mods-note').textContent = sup ? 'El Superadmin accede a todo.' : (d || t || a || cq || pl || sc ? '' : 'Sin acceso a ningún módulo.');
   }
   function renderProvChips(){
     const FIJAS = ['ALMERÍA','CÁDIZ','CÓRDOBA','GRANADA','HUELVA','JAÉN','MÁLAGA','SEVILLA','CEUTA','MELILLA'];
@@ -4158,7 +4170,7 @@ setTimeout(window.hideIntro, 15000);
     $('u-role').value = u?.rol || 'tecnico'; $('u-role').disabled = !!u && u.rol === 'superadmin';
     $('u-pass-wrap').style.display = u ? 'none' : '';
     selProv = new Set(u?.provincias || []); renderProvChips();
-    selDietas = u ? accesoDietasDe(u) : true; selTras = u ? accesoTrasmisionesDe(u) : ($('u-role').value === 'tecnico'); selAuto = u ? accesoAutomacroDe(u) : false; selCroq = u ? accesoCroquisDe(u) : false; selPlan = u ? accesoPlanillasDe(u) : false; renderModChips();
+    selDietas = u ? accesoDietasDe(u) : true; selTras = u ? accesoTrasmisionesDe(u) : ($('u-role').value === 'tecnico'); selAuto = u ? accesoAutomacroDe(u) : false; selCroq = u ? accesoCroquisDe(u) : false; selPlan = u ? accesoPlanillasDe(u) : false; selSuc = u ? accesoSucDe(u) : false; renderModChips();
     $('user-overlay').classList.add('show');
   }
   async function saveUser(){
@@ -4188,6 +4200,11 @@ setTimeout(window.hideIntro, 15000);
         const {data:autRows, error:errAut} = await supabaseClient.from('usuarios').update({acceso_automacro: wantA}).eq('id', id).select('id,acceso_automacro');
         if(errAut) throw new Error('El usuario se guardó, pero no se pudo guardar el acceso a AutoMacro. ¿Has ejecutado supabase_acceso_automacro.sql? (' + errAut.message + ')');
         if(!autRows || !autRows[0] || autRows[0].acceso_automacro !== wantA) throw new Error('El usuario se guardó, pero Supabase no ha grabado el acceso a AutoMacro. Revisa los permisos de la tabla usuarios.');
+        // Suc, también aparte
+        const wantS = rol === 'superadmin' ? true : selSuc;
+        const {data:sucRows, error:errSuc} = await supabaseClient.from('usuarios').update({acceso_suc: wantS}).eq('id', id).select('id,acceso_suc');
+        if(errSuc) throw new Error('El usuario se guardó, pero no se pudo guardar el acceso a Suc. ¿Has ejecutado supabase_acceso_suc.sql? (' + errSuc.message + ')');
+        if(!sucRows || !sucRows[0] || sucRows[0].acceso_suc !== wantS) throw new Error('El usuario se guardó, pero Supabase no ha grabado el acceso a Suc. Revisa los permisos de la tabla usuarios.');
         // Croquis y Planillas, también aparte
         const wantC = rol === 'superadmin' ? true : selCroq, wantP = rol === 'superadmin' ? true : selPlan;
         const {data:cpRows, error:errCP} = await supabaseClient.from('usuarios').update({acceso_croquis: wantC, acceso_planillas: wantP}).eq('id', id).select('id,acceso_croquis,acceso_planillas');
@@ -4280,15 +4297,16 @@ setTimeout(window.hideIntro, 15000);
       try{ const {data:ps,error:pe} = await supabaseClient.from('usuarios').select('id,provincias'); if(pe) throw pe; (ps||[]).forEach(r => { prov[r.id] = r.provincias || []; }); }catch(e){ console.warn('provincias no disponibles', e); }
       try{ const {data:ms,error:me} = await supabaseClient.from('usuarios').select('id,acceso_dietas,acceso_trasmisiones'); if(me) throw me; (ms||[]).forEach(r => { mods[r.id] = r; }); }catch(e){ console.warn('accesos a Dietas/Trasmisiones no disponibles', e); }
       try{ const {data:as,error:ae} = await supabaseClient.from('usuarios').select('id,acceso_automacro'); if(ae) throw ae; (as||[]).forEach(r => { mods[r.id] = {...(mods[r.id]||{}), acceso_automacro: r.acceso_automacro}; }); }catch(e){ console.warn('acceso a AutoMacro no disponible', e); }
+      try{ const {data:sc,error:sce} = await supabaseClient.from('usuarios').select('id,acceso_suc'); if(sce) throw sce; (sc||[]).forEach(r => { mods[r.id] = {...(mods[r.id]||{}), acceso_suc: r.acceso_suc}; }); }catch(e){ console.warn('acceso a Suc no disponible', e); }
       try{ const {data:cp,error:cpe} = await supabaseClient.from('usuarios').select('id,acceso_croquis,acceso_planillas'); if(cpe) throw cpe; (cp||[]).forEach(r => { mods[r.id] = {...(mods[r.id]||{}), acceso_croquis: r.acceso_croquis, acceso_planillas: r.acceso_planillas}; }); }catch(e){ console.warn('acceso a Croquis/Planillas no disponible', e); }
       try{ const {data:cs,error:ce} = await supabaseClient.rpc('conexiones_por_usuario'); if(ce) throw ce; (cs||[]).forEach(r => { conteos[r.usuario_id] = Number(r.total); }); }catch(e){}
-      users.forEach(u => { u.provincias = prov[u.id] || []; u.acceso_dietas = mods[u.id]?.acceso_dietas; u.acceso_trasmisiones = mods[u.id]?.acceso_trasmisiones; u.acceso_automacro = mods[u.id]?.acceso_automacro; u.acceso_croquis = mods[u.id]?.acceso_croquis; u.acceso_planillas = mods[u.id]?.acceso_planillas; }); usersCache = users;
+      users.forEach(u => { u.provincias = prov[u.id] || []; u.acceso_dietas = mods[u.id]?.acceso_dietas; u.acceso_trasmisiones = mods[u.id]?.acceso_trasmisiones; u.acceso_automacro = mods[u.id]?.acceso_automacro; u.acceso_suc = mods[u.id]?.acceso_suc; u.acceso_croquis = mods[u.id]?.acceso_croquis; u.acceso_planillas = mods[u.id]?.acceso_planillas; }); usersCache = users;
       const rolTxt = {superadmin:'Superadmin', coordinador:'Coordinador', tecnico:'Técnico'};
       wrap.innerHTML = `<div class="ugrid">${users.map(u => `<article class="ucard" data-user-id="${escapeHtml(u.id)}">
         <h4>${escapeHtml(u.nombre||'—')}</h4><p>${escapeHtml(u.email||'—')}</p>
         <p style="color:inherit"><span class="role-badge">${rolTxt[u.rol]||escapeHtml(u.rol||'—')}</span> <span class="active-badge ${u.activo?'yes':'no'}">${u.activo?'Activo':'Inactivo'}</span> · <span data-online-cell="${escapeHtml(u.id)}">${onlineBadge(u.id)}</span> · ${conteos[u.id]||0} conexiones</p>
         <div class="acc"><b>Acceso:</b> ${u.rol==='superadmin'||!u.provincias.length ? 'todas las provincias' : u.provincias.map(escapeHtml).join(', ')}</div>
-        <div class="acc"><b>Módulos:</b> ${(u.rol==='superadmin' ? ['Dietas','Trasmisiones','AutoMacro','Croquis','Planillas'] : [accesoDietasDe(u) && 'Dietas', accesoTrasmisionesDe(u) && 'Trasmisiones', accesoAutomacroDe(u) && 'AutoMacro', accesoCroquisDe(u) && 'Croquis', accesoPlanillasDe(u) && 'Planillas'].filter(Boolean)).join(', ') || 'ninguno'}</div>
+        <div class="acc"><b>Módulos:</b> ${(u.rol==='superadmin' ? ['Dietas','Trasmisiones','Suc','AutoMacro','Croquis','Planillas'] : [accesoDietasDe(u) && 'Dietas', accesoTrasmisionesDe(u) && 'Trasmisiones', accesoSucDe(u) && 'Suc', accesoAutomacroDe(u) && 'AutoMacro', accesoCroquisDe(u) && 'Croquis', accesoPlanillasDe(u) && 'Planillas'].filter(Boolean)).join(', ') || 'ninguno'}</div>
         <footer>${u.id === currentUser?.id ? '<button data-user-action="edit">Modificar</button>' : `<button data-user-action="edit">Modificar</button><button data-user-action="toggle">${u.activo?'Desactivar':'Activar'}</button><button data-user-action="delete" class="danger">Eliminar</button>`}</footer></article>`).join('')}</div>`;
       wrap.querySelectorAll('[data-user-action]').forEach(btn => btn.addEventListener('click', async () => {
         const id = btn.closest('.ucard').dataset.userId, u = usersCache.find(x => x.id === id); if(!u) return;

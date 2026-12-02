@@ -1,7 +1,7 @@
 // Service worker mínimo: permite instalar la app y muestra la última versión del index (y de las páginas hijas) sin conexión.
 // No toca Supabase ni otros dominios (datos siempre en vivo).
-const CACHE = 'replanteos-v70';
-const PAGINAS = ['/', '/croquis.html', '/planillas.html', '/trasmisiones.html', '/automacro.html', '/dietas.html'];
+const CACHE = 'replanteos-v71';
+const PAGINAS = ['/', '/croquis.html', '/planillas.html', '/trasmisiones.html', '/suc.html', '/automacro.html', '/dietas.html'];
 const PDFS_LOCALES = ['/Partes_CR.pdf', '/Plantilla_Fincas_Prioritarias.pdf', '/Correccion_direccion.pdf'];
 self.addEventListener('install', e => {
   // Se cachea cada recurso por separado: si uno falla, los demás se guardan igualmente.
