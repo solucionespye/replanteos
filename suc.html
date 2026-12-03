@@ -321,6 +321,18 @@ d.querySelector('[data-x]').onclick=()=>d.remove();
 d.querySelectorAll('[data-m]').forEach(bt=>bt.onclick=async()=>{const[kx,ky]=bt.dataset.m.split(',').map(Number);a.dx=(a.dx||0)+kx*paso[pi];a.dy=(a.dy||0)+ky*paso[pi];await save(a);pinta()});
 pinta();document.body.appendChild(d);const bx=boxOf(a,sl),k=innerWidth*2.6/960;d.scrollLeft=(bx.x+bx.w/2)*k-innerWidth/2;d.scrollTop=(bx.y+bx.h/2)*k-(innerHeight-60)/2;return}
 alert('No encuentro este registro en ninguna hoja del plano')}
+/* mapa: el plano completo de la SUC (todas las hojas) con las letras puestas, con zoom de pellizco y botones */
+async function verMapa(sid){const s=sOf(sid),AM={};AR.filter(x=>x.s==s.id).forEach(x=>AM[x.pid]=x);const G=await geo(s);if(!G.length)return alert('No hay plano que mostrar');
+const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:20;background:#000c;overflow:auto;touch-action:pan-x pan-y';
+d.innerHTML='<div style="display:flex;flex-direction:column;gap:8px;width:max-content;padding-bottom:84px"></div><div style="position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#1b2430f2;display:flex;gap:6px;justify-content:center;align-items:center"><button data-z="0.75">−</button><button data-z="1.33">＋</button><button data-x>Cerrar</button></div>';
+const mp=d.firstChild,imgs=G.map(sl=>{const im=document.createElement('img');im.style.cssText='max-width:none;aspect-ratio:960/540;background:#fff;display:block;width:'+innerWidth+'px';im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgPag(s,sl,AM));mp.appendChild(im);return im});
+let Z=1,t0=null;const setZ=(nz,fx,fy)=>{nz=Math.max(1,Math.min(10,nz));const px=(d.scrollLeft+fx)/mp.offsetWidth,py=(d.scrollTop+fy)/mp.offsetHeight;Z=nz;imgs.forEach(im=>im.style.width=(innerWidth*Z)+'px');d.scrollLeft=px*mp.offsetWidth-fx;d.scrollTop=py*mp.offsetHeight-fy};
+d.querySelector('[data-x]').onclick=()=>d.remove();
+d.querySelectorAll('[data-z]').forEach(bt=>bt.onclick=()=>setZ(Z*Number(bt.dataset.z),innerWidth/2,(innerHeight-60)/2));
+d.addEventListener('touchstart',e=>{if(e.touches.length==2){const[a,b]=e.touches;t0={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:Z}}},{passive:true});
+d.addEventListener('touchmove',e=>{if(e.touches.length==2&&t0){e.preventDefault();const[a,b]=e.touches;setZ(t0.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/t0.d,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)}},{passive:false});
+d.addEventListener('touchend',e=>{if(e.touches.length<2)t0=null});
+document.body.appendChild(d)}
 const orden=L=>{const o=[],S=new Set(L.map(a=>a.id)),add=a=>{o.push(a);L.filter(x=>x.der==a.id).forEach(add)};L.filter(a=>!a.der||!S.has(a.der)).forEach(add);return o};
 const PAL=['#8e44ad','#e67e22','#00a3a3','#e84393','#8d6e63','#7f8c00'];
 const ubUI=a=>{const L=(sOf(a.s).ub||[]),u=L.find(x=>x.id==a.ub);return`<h3>Urbanización / comunidad</h3><div class=m>Sale un punto de color en la esquina del registro y, en otra parte del plano, el mismo punto con su nombre y contacto</div><div class=row>${L.map(x=>`<button class="${a.ub==x.id?'on':''}" onclick="setUb('${x.id}')"><span style="color:${x.col}">●</span> ${X(x.n||'(sin nombre)')}</button>`).join('')}<button onclick="nuevaUb()">＋ Nueva</button></div>`+(u?`<input id=ubn class=i placeholder="Nombre de la urbanización o comunidad" value="${X(u.n)}" oninput="edUb('n',this.value)"><input class=i placeholder="Teléfono o e-mail de contacto" value="${X(u.c)}" oninput="edUb('c',this.value)">`:'')};
@@ -437,7 +449,7 @@ m.innerHTML=cambiarBtn()+
 else if(S.v=='suc'){const s=SU.find(x=>x.id==S.s);if(!s){S={v:'home'};return draw()}await reconoce(s);const[o,n]=cnt(s.id);
 h.innerHTML=`<button onclick="history.back()">←</button><b>${X(s.code)}</b>`+fb;const TR=await trs(s),EL=await elm(s);
 const L=AR.filter(a=>a.s==s.id&&(FIL=='t'||(FIL=='a'?a.ab===true:a.ab!==true)));
-m.innerHTML=`<div class=m>${X(s.ct)} · MIGA ${X(s.miga)} · ${o} abiertas de ${n}</div><div class=row>${[['t','Todas'],['a','Abiertas'],['p','Sin abrir']].map(([k,t])=>`<button class="${FIL==k?'on':''}" onclick="FIL='${k}';draw()">${t}</button>`).join('')}</div>`+
+m.innerHTML=`<div class=m>${X(s.ct)} · MIGA ${X(s.miga)} · ${o} abiertas de ${n}</div><div class=row>${[['t','Todas'],['a','Abiertas'],['p','Sin abrir']].map(([k,t])=>`<button class="${FIL==k?'on':''}" onclick="FIL='${k}';draw()">${t}</button>`).join('')}<button onclick="verMapa('${s.id}')">🗺 Ver mapa</button></div>`+
 orden(L).map(a=>`<div class=k${a.der?' style="margin-left:18px"':''} onclick="go({v:'arq',a:'${a.id}'})">${a.ab===true?'<span class=dot></span>':''}<b>${X(a.n)}${idt(a)}</b>${(()=>{const q=[EL[a.pid]&&'◯ '+EL[a.pid],a.der&&'sale de '+((AR.find(x=>x.id==a.der)||{}).n||'?'),a.ab===false&&'no abierta',a.or,isCR(a)&&a.parte!==crSig(a)&&'parte CR pendiente'].filter(Boolean);return q.length?'<small>'+X(q.join(' · '))+'</small>':''})()}${a.tg.length?`<small>${X(a.tg.join(' · '))}</small>`:''}</div>`).join('')+plano(s,TR)+`<button class="r w" onclick="borrarS('${s.id}')">Borrar SUC</button>`}
 else{const a=cur();if(!a){S={v:'home'};return draw()}const EL=await elm(sOf(a.s)),P=a.der&&AR.find(x=>x.id==a.der),NB=a.tg.includes('No existe')?await neigh(a):[];const F=(await all('f')).filter(f=>f.a==a.id).sort((x,y)=>x.ts-y.ts);if(isCR(a)&&!a.cr){a.cr=crIni(a);await put('a',a)}const tpl=isCR(a)?await get('c','tpl_cr'):null;
 h.innerHTML=`<button onclick="history.back()">←</button><b>${X(a.n)}${idt(a)}</b>`+fb;
