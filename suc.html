@@ -299,9 +299,16 @@ AR=AR.filter(a=>!ids.includes(a.id));history.back()}
 const mov=async(dx,dy)=>{const a=cur();a.dx=(a.dx||0)+dx;a.dy=(a.dy||0)+dy;await save(a);draw()};
 let NT4;const ren=v=>{const a=cur();a.n=v;clearTimeout(NT4);NT4=setTimeout(()=>put('a',a),500)};
 async function ver(id){const a=AR.find(x=>x.id==id),s=sOf(a.s),AM={};AR.filter(x=>x.s==s.id).forEach(x=>AM[x.pid]=x);
-for(const sl of await geo(s)){if(!boxOf(a,sl))continue;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:20;background:#000c;overflow:auto';
-d.innerHTML='<img style="width:260%;max-width:none;aspect-ratio:960/540;background:#fff;display:block"><div style="position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#1b2430f2;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">'+(a.der?'<button data-m="-1,0">◀</button><button data-m="0,-1">▲</button><button data-m="0,1">▼</button><button data-m="1,0">▶</button>':'')+'<button data-x>Cerrar</button></div>';
-const img=d.querySelector('img'),paso=[5];let pi=0;const pinta=()=>{img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgPag(s,sl,AM))};
+for(const sl of await geo(s)){if(!boxOf(a,sl))continue;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:20;background:#000c;overflow:auto;touch-action:pan-x pan-y';
+d.innerHTML='<img style="width:260%;max-width:none;aspect-ratio:960/540;background:#fff;display:block"><div style="position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#1b2430f2;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap"><button data-z="0.75">−</button><button data-z="1.33">＋</button>'+(a.der?'<button data-m="-1,0">◀</button><button data-m="0,-1">▲</button><button data-m="0,1">▼</button><button data-m="1,0">▶</button>':'')+'<button data-x>Cerrar</button></div>';
+const img=d.querySelector('img'),paso=[5];let pi=0;
+/* zoom propio (pellizco y botones ＋/−): no depende del zoom del navegador, que dentro de Replanteos está bloqueado */
+let Z=2.6,t0=null;const setZ=(nz,fx,fy)=>{nz=Math.max(1,Math.min(10,nz));const px=(d.scrollLeft+fx)/img.offsetWidth,py=(d.scrollTop+fy)/img.offsetHeight;Z=nz;img.style.width=(innerWidth*Z)+'px';d.scrollLeft=px*img.offsetWidth-fx;d.scrollTop=py*img.offsetHeight-fy};
+d.querySelectorAll('[data-z]').forEach(bt=>bt.onclick=()=>setZ(Z*Number(bt.dataset.z),innerWidth/2,(innerHeight-60)/2));
+d.addEventListener('touchstart',e=>{if(e.touches.length==2){const[a,b]=e.touches;t0={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:Z}}},{passive:true});
+d.addEventListener('touchmove',e=>{if(e.touches.length==2&&t0){e.preventDefault();const[a,b]=e.touches;setZ(t0.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/t0.d,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)}},{passive:false});
+d.addEventListener('touchend',e=>{if(e.touches.length<2)t0=null});
+const pinta=()=>{img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgPag(s,sl,AM))};
 d.querySelector('[data-x]').onclick=()=>d.remove();
 d.querySelectorAll('[data-m]').forEach(bt=>bt.onclick=async()=>{const[kx,ky]=bt.dataset.m.split(',').map(Number);a.dx=(a.dx||0)+kx*paso[pi];a.dy=(a.dy||0)+ky*paso[pi];await save(a);pinta()});
 pinta();document.body.appendChild(d);const bx=boxOf(a,sl),k=innerWidth*2.6/960;d.scrollLeft=(bx.x+bx.w/2)*k-innerWidth/2;d.scrollTop=(bx.y+bx.h/2)*k-(innerHeight-60)/2;return}
