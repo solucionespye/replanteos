@@ -253,6 +253,8 @@ function docx(t,tramos,F){   // tramos = [[nombre,registros],...]
 
 /* ---------- exportar ---------- */
 function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},5000)}
+/* compartir: abre el menú de compartir del móvil con el archivo; si el navegador no puede, lo descarga */
+async function compartir(b,nm,tp){const f=new File([b],nm,{type:tp||b.type||'application/octet-stream'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nm});return}}catch(e){if(e&&e.name=='AbortError')return}save(b,nm)}
 async function exportar(t,g){
  if(!t.provincia){const pv=prompt('Provincia de esta trasmisión (ej. MALAGA)');if(pv){t.provincia=pv.trim().toUpperCase();await put('t',t)}}
  const R=(await all('r')).filter(r=>r.t==t.id),F=await all('f'),files=[],base=safe(t.nombre);
@@ -271,7 +273,7 @@ async function exportar(t,g){
 }
 
 /* ---------- carpeta del móvil y envío ---------- */
-let NEEDSYNC=true,DIR=null,PERM=false,LAST=null,FQ=Promise.resolve(),SYNC=false,FSERR='',SY='',ASKED=false,FD=0,GONE=false,OP='';
+let PSH=null,NEEDSYNC=true,DIR=null,PERM=false,LAST=null,FQ=Promise.resolve(),SYNC=false,FSERR='',SY='',ASKED=false,FD=0,GONE=false,OP='';
 const FS=!!window.showDirectoryPicker;
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 async function dirOK(ask){if(!DIR){PERM=false;drawFs();return false}try{let p=await DIR.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await DIR.requestPermission({mode:'readwrite'});PERM=p==='granted'}catch(e){PERM=false}if(!PERM)NEEDSYNC=true;drawFs();return PERM}
@@ -358,7 +360,7 @@ const cambiarBtn=()=>FS?`<p><button onclick=nuevaCarpeta()>${DIR?'Cambiar carpet
 /* si el permiso caducó, el primer toque en la app lo vuelve a pedir */
 document.addEventListener('click',async e=>{if(e.target.closest&&e.target.closest('#fsb'))return;if(DIR&&!PERM&&!ASKED){ASKED=true;if(await dirOK(true))syncAll()}},true);
 const avisoExp=t=>{const d=t.exp?Math.floor((Date.now()-t.exp)/864e5):null;return `<p class="${d===null||d>2?'w':''}">${d===null?'Aún sin exportar':'Último zip: hace '+d+' d'}</p>`};
-function entregar(b,n,gd){LAST=new File([b],n,{type:'application/zip'});$('#out').innerHTML=`<div style="width:100%;text-align:center">${X(n)} listo${gd?' · guardado en la carpeta':''}</div><button class=p onclick="save(LAST,LAST.name)">Descargar</button><button onclick="$('#out').innerHTML=''">Cerrar</button>`}
+function entregar(b,n,gd){LAST=new File([b],n,{type:'application/zip'});$('#out').innerHTML=`<div style="width:100%;text-align:center">${X(n)} listo${gd?' · guardado en la carpeta':''}</div><button class=p onclick="compartir(LAST,LAST.name,'application/zip')">Compartir</button><button onclick="$('#out').innerHTML=''">Cerrar</button>`}
 
 /* ---------- fotos ---------- */
 async function reduce(file){const bm=await createImageBitmap(file),s=Math.min(1,1920/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=bm.width*s;c.height=bm.height*s;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}
@@ -454,7 +456,7 @@ async function crAcepta(){const a=document.activeElement;if(a&&a.blur)a.blur();a
  if(R.parte!==crSig(R)){if(crFalta(R)){if(!confirm('Faltan datos del parte: no se generará el PDF. ¿Guardar los datos y salir?'))return}else{await crGenera(true);if(R.parte!==crSig(R))return}}
  await put('r',R);PS=null;history.back()}
 async function crCancel(){if(PS&&PS.id==R.id){R.d=PS.d;if(PS.parte===undefined)delete R.parte;else R.parte=PS.parte;await put('r',R);if(PS.pdf)await put('c',PS.pdf);else await del('c','parte_'+R.id);{const tt=T.find(x=>x.id==R.t);if(tt)fs(()=>rawR(tt,R))}}PS=null;history.back()}
-async function crVer(){const c=await get('c','parte_'+R.id);if(c)save(c.b,crNom(R))}
+async function crVer(){const c=await get('c','parte_'+R.id);if(c)compartir(c.b,crNom(R),'application/pdf')}
 const crRec=()=>{try{return JSON.parse(localStorage.getItem('cr_tecnicos')||'[]')}catch(e){return[]}};
 const crRecuerda=n=>{n=(n||'').trim().toUpperCase();if(!n)return;try{localStorage.setItem('cr_tecnicos',JSON.stringify([n,...crRec().filter(x=>x!=n)].slice(0,10)))}catch(e){}};
 const obsT=r=>{const o=(r.d[OBS]||'').trim();return SC_RE.test(o)?'':o},cand=r=>obsT(r)||r.d[privKey(r)]=='SI',norm=s=>s.toUpperCase().replace(/[\s.\-_]/g,'');
@@ -542,7 +544,7 @@ async function pdfExporta(auto){const A=PA;if(!A)return;const{PDFDocument,Standa
  /* siempre el mismo archivo dentro de la carpeta de la trasmisión: se sobrescribe con todos los postes colocados hasta ahora */
  const b=new Blob([await d.save()],{type:'application/pdf'}),nm=safe(A.name)+'_anotado.pdf',gd=await fs(async()=>escribe(await getDir([A.t.nombre]),nm,b));
  try{await put('c',{id:'pdfA_'+A.t.id,b,name:nm,ts:Date.now()})}catch(e){console.warn('copia pdf anotado',e)}
- A.dirty=0;if(!auto){save(b,nm);$('#pdf-st').textContent='Listo: '+nm+(gd?' · guardado también en la carpeta de la trasmisión':'')}}
+ A.dirty=0;if(!auto){PSH=new File([b],nm,{type:'application/pdf'});$('#pdf-st').innerHTML='Listo: '+X(nm)+(gd?' · guardado también en la carpeta de la trasmisión':'')+' <button onclick="compartir(PSH,PSH.name,\'application/pdf\')">Compartir</button>'}}
 function selBB(k){const A=PA;if(!A||!A.it[k])return;if(A.sel===k){A.sel=null;pinta();$('#pdf-st').textContent='';return}A.sel=k;pinta();$('#pdf-st').textContent='Seleccionado: '+A.it[k].r.nombre+' — pulsa Quitar, o toca el plano para recolocarlo'}
 function pdfTap(x,y){const A=PA;if(!A)return;const el=document.elementFromPoint(x,y),bb=el&&el.closest&&el.closest('.bb');
  if(bb&&(A.sel==null||A.it[A.sel].ax!=null)){selBB(+bb.dataset.k);return}
@@ -647,7 +649,7 @@ async function drawI(){
    <label>Existencia de bomba extractora de agua${sel('bom',SN)}</label>
    <label>CCRR: longitud cuello mayor de 3 m${sel('cue',SN)}</label></div>
    <div class=c><small id=crst style="align-self:stretch;white-space:normal;overflow-wrap:anywhere">${ok?'Parte generado y al día':falta?'Faltan datos por rellenar':'Datos completos: pulsa Aceptar para generar el parte y dar la CR por completa'}</small>
-   ${ok?`<button onclick=crVer()>Descargar parte PDF</button>`:''}</div>
+   ${ok?`<button onclick=crVer()>Compartir parte PDF</button>`:''}</div>
    <div class=r><button class=d onclick=crCancel()>Cancelar</button><button class=s onclick=crAcepta()>Aceptar</button></div>`;
   if(nuevoP){const up=()=>{try{window.scrollTo(0,0)}catch(e){}document.documentElement.scrollTop=document.body.scrollTop=0;m.scrollTop=0};up();requestAnimationFrame(up)}
  }else{
