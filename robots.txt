@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /*.pdf$
+Disallow: /*.sql$
+
+Sitemap: https://replanteos.vercel.app/sitemap.xml
