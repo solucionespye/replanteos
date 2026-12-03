@@ -124,12 +124,20 @@ const tl=(L,cx,cy,z,b,fill,an)=>{const lh=z*1.2;L.forEach((t,i)=>o.push(`<text x
 const cir=(x,y,l)=>l=='✖'?`<path d="M${x-7} ${y-7}L${x+7} ${y+7}M${x+7} ${y-7}L${x-7} ${y+7}" stroke="#000" stroke-width="3.5"/>`:`<circle cx="${r1(x)}" cy="${r1(y)}" r="8.5" fill="#8fd460" stroke="#3d8b25"/><text x="${r1(x)}" y="${r1(y+4)}" font-size="11" font-weight="bold" text-anchor="middle">${l}</text>`;
 const PU=puentes(s),ST=new Set(PU.flatMap(p=>p.st)),TRS=tramos(sl),AS=new Set(TRS.filter(t=>t.sh).map(t=>t.sh));
 const UB=s.ub||[],ubUsed=new Set(),ubDot=a=>a&&(a.tg||[]).includes('Dentro de urb.')&&UB.find(q=>q.id==a.ub);
+/* los números de los cables no tocan las flechas: se apartan 4 pt (idempotente, solo se mueve si hay solape) */
+{const AW=sl.sh.filter(x=>x.t==67&&!(x.x+x.w/2<172&&x.y>140));
+for(const q of sl.sh){if(!AW.length)break;const j=q.tx.join(' ');if(q.t==75||[20,32,3,67].includes(q.t)||!q.tx.length||idOf(q.tx)||(q.x+q.w/2<172&&q.y>140)||/SUCW|MIGA/.test(j)||!/\bFO\b|\d\s*x\s*\d|\d\s*m\b/i.test(j))continue;
+ const z=/\bFO\b/.test(j)?6.5:7.5,Lx=q.w>100?q.tx.flatMap(t=>wrapT(t,q.w-14.4,z,true)):q.tx,tw0=Math.max(...Lx.map(t=>tw(t,z,true))),th=Lx.length*z*1.2,g=4;
+ for(const A of AW){const cx=q.x+q.w/2,cy=q.y+q.h/2,L=cx-tw0/2,R=cx+tw0/2,T=cy-th/2,B=cy+th/2;
+  if(R>A.x-g&&L<A.x+A.w+g&&B>A.y-g&&T<A.y+A.h+g){if(arrDir(A)[0]){q.y+=cy<A.y+A.h/2?(A.y-g-B):(A.y+A.h+g-T)}else{q.x+=cx<A.x+A.w/2?(A.x-g-R):(A.x+A.w+g-L)}}}}}
 const occ=[{x:0,y:0,w:172,h:540},{x:200,y:25,w:440,h:75}],seg=[],LB=[];
 /* ✖ centrada sobre la propia línea, con trazo muy fino igual que el tachado de los textos */
 const xl=(x,y)=>{const d=`M${r1(x-12)} ${r1(y-12)}L${r1(x+12)} ${r1(y+12)}M${r1(x+12)} ${r1(y-12)}L${r1(x-12)} ${r1(y+12)}`;top.push(`<path d="${d}" stroke="#000" stroke-width=".4" fill="none"/>`)};
 /* tubos y metros: texto pegado a la línea (al lado contrario del círculo de letra) */
 const lay=(k,mx,my,hz,sg,of=0)=>{const d=TMd(s,k),t=[d.tu,d.me&&d.me+' m'].filter(Boolean).join(' · ');
- if(!t){const C=hz?[[mx+4,my+(11+of)*sg],[mx+4,my-(11+of)*sg],[mx+22,my+(11+of)*sg]]:[[mx+(11+of)*sg,my],[mx-(11+of)*sg,my]];return C.find(c=>free(c[0],c[1]))||C[0]}
+ if(!t){/* la letra va al lado contrario del texto del tramo (el más cercano), para no pisar los números */
+  let lb=0,bd=30;for(const q of TT){const dx=q.x+q.w/2-mx,dy=q.y+q.h/2-my,dd=hz?(Math.abs(dx)<50?Math.abs(dy):1e9):(Math.abs(dy)<40?Math.abs(dx):1e9);if(dd<bd){bd=dd;lb=Math.sign(hz?dy:dx)}}
+  const s0=lb?-lb:sg,C=hz?[[mx+4,my+(11+of)*s0],[mx+4,my-(11+of)*s0],[mx+22,my+(11+of)*s0]]:[[mx+(11+of)*s0,my],[mx-(11+of)*s0,my]];return C.find(c=>free(c[0],c[1]))||C[0]}
  const w=t.length*4.2+2,O=[];
  for(const g of[sg,-sg]){let R,Xt,Y,A,C;
   if(hz){R={x:mx-w/2,y:g>0?my+2+of:my-11-of,w,h:9};Xt=mx;Y=g>0?my+9+of:my-4-of;A='middle';C=[[mx+w/2+14,my+g*(11+of)],[mx-w/2-14,my+g*(11+of)]]}
