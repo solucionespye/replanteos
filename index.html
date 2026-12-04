@@ -1962,7 +1962,9 @@ setTimeout(window.hideIntro, 15000);
     const campoRuta = $('f-input-fotos-ruta');
     const rutaCarpeta = carpetaManual(campoRuta.value) || rutaAuto({poblacion: $('f-input-poblacion').value, direccion});
     if(!campoRuta.value.trim()) campoRuta.value = rutaCarpeta;
-    copiarRuta(rutaCarpeta).then(ok => showShareToast((ok ? 'Carpeta a crear (copiada): ' : 'Carpeta a crear: ') + rutaCarpeta, 6000));
+    // Se copia solo la calle y número (sin la población); la ruta completa se mantiene en el campo de carpeta.
+    const soloCalle = rutaCarpeta.split('/').pop();
+    copiarRuta(soloCalle).then(ok => showShareToast((ok ? 'Carpeta a crear (copiada): ' : 'Carpeta a crear: ') + soloCalle, 6000));
     const marcarEnviado = () => {
       lote.forEach(f => { f.sent = true; });
       updateSendBtn();
