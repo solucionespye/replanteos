@@ -2704,12 +2704,13 @@ setTimeout(window.hideIntro, 15000);
   }
 
   // ---------- MAPA PARTIDO (PC): tarjetas de las obras bajo el mapa ----------
-  var mapaShown = 40, mapaSel = null;
+  var mapaShown = 40, mapaSel = null, mapaSolo = null;   // mapaSolo: obra pulsada; abajo se ve solo su tarjeta
   var esPC = () => window.matchMedia('(min-width:901px)').matches;
   var conCoords = o => Number.isFinite(Number(o.lat)) && Number.isFinite(Number(o.lon));
   function destacarCardMapa(id){
     mapaSel = String(id);
     const box = $('mapa-cards'); if(!box || !esPC()) return;
+    if(mapaSolo !== mapaSel){ mapaSolo = mapaSel; renderMapaCards(); box.scrollTop = 0; return; }
     box.querySelectorAll('.ob.sel').forEach(x => x.classList.remove('sel'));
     const el = [...box.querySelectorAll('.ob')].find(x => x.dataset.id === mapaSel);
     if(el){ el.classList.add('sel'); el.scrollIntoView({block:'nearest', behavior:'smooth'}); }
@@ -2747,12 +2748,19 @@ setTimeout(window.hideIntro, 15000);
     const box = $('mapa-cards'); if(!box) return;
     if(!esPC() || curView !== 'mapa'){ return; }
     bagLoad();
-    const list = ordenar(getFiltered());
+    const todas = ordenar(getFiltered());
+    const sola = mapaSolo === null ? null : todas.find(o => String(o.id) === mapaSolo);
+    if(!sola) mapaSolo = null;   // ya no está en la vista (filtros, borrada…): se vuelve a la lista completa
+    const list = sola ? [sola] : todas;
     const guarda = box.scrollTop;
-    box.innerHTML = `<div class="mc-head"><b>${list.length} obra${list.length===1?'':'s'}</b><span>· pulsa una tarjeta para verla en el mapa</span></div>` +
+    const cabecera = sola
+      ? `<b>Obra seleccionada</b><button type="button" class="btn-secondary" id="mapa-todas">Ver las ${todas.length} obras</button>`
+      : `<b>${list.length} obra${list.length===1?'':'s'}</b><span>· pulsa una tarjeta o un punto del mapa</span>`;
+    box.innerHTML = `<div class="mc-head">${cabecera}</div>` +
       (list.length ? `<div class="mc-grid">${list.slice(0, mapaShown).map(o => obraCardHTML(o)).join('')}${list.length > mapaShown ? `<div class="more"><button class="btn-secondary" id="mapa-more">Mostrar más (${list.length - mapaShown} restantes)</button></div>` : ''}</div>` : '<div class="empty-state">No hay obras con los filtros actuales.</div>');
     box.scrollTop = guarda;
     requestAnimationFrame(ajustarMapaParaTarjetas);
+    $('mapa-todas')?.addEventListener('click', () => { mapaSolo = mapaSel = null; map.closePopup(); box.scrollTop = 0; renderMapaCards(); });
     if($('mapa-more')) $('mapa-more').addEventListener('click', () => { mapaShown += 40; renderMapaCards(); });
     const get = el => obras.find(x => String(x.id) === el.closest('.ob').dataset.id);
     box.querySelectorAll('.bag-check').forEach(cb => cb.addEventListener('change', e => {
@@ -3089,7 +3097,7 @@ setTimeout(window.hideIntro, 15000);
 
   // true cuando los filtros activos vienen de una tarjeta de Resumen (o de Próximos replanteos / Bolsa): al volver al mapa se quitan
   var filtroDeResumen = false;
-  function renderFiltros(){ shown = 60; renderMarkers(); renderTable(); }
+  function renderFiltros(){ shown = 60; mapaSolo = mapaSel = null; renderMarkers(); renderTable(); }
 
   // Limpia los filtros de búsqueda/población/técnico/estado/día (y, si se pide, el filtro de alertas)
   function resetFiltros(quitarAlertas){
