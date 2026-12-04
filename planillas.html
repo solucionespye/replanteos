@@ -149,7 +149,7 @@ label{font-weight:600}
 <div class="r"><button id="edFill">Rellenar</button><button id="edFull">Entero</button><button id="edTrim">Quitar franjas grises</button><button id="edAll">Imagen completa</button></div>
 <div class="r" style="margin-top:8px"><button id="edOk" class="p">Listo</button></div></div></div>
 <div id="msg"></div>
-<div id="dock"><div id="bar"><button id="bPdf" class="p"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Descargar PDF</button><button id="bShare" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/></svg>Compartir</button></div>
+<div id="dock"><div id="bar"><button id="bShare" class="p"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/></svg>Compartir</button></div>
 <nav id="nav" aria-label="Secciones">
 <button data-s="dat"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span>Datos</span></button>
 <button data-s="tab"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg><span>Plantas</span></button>
@@ -304,11 +304,9 @@ async function pdfCorr(){const d=doc(),{PDFDocument}=PDFLib,pdf=await PDFDocumen
  f.updateFieldAppearances(await pdf.embedFont(PDFLib.StandardFonts.Helvetica));
  return{bytes:await pdf.save(),name:'Correccion_direccion_EETT._'+(slug(d.co.ini.dir||d.co.cor.dir)||'SIN_DIRECCION')+(d.co.ini.num?'_'+slug(d.co.ini.num):'')+'.pdf'}}
 let LAST=null;
-async function gen(){$('#bPdf').disabled=true;try{const r=$('#vCo').hidden?await pdfPlanilla():await pdfCorr();LAST=r;return r}catch(e){msg('Error al crear el PDF: '+e.message,1);console.error(e)}finally{$('#bPdf').disabled=false}}
+async function gen(){$('#bShare').disabled=true;try{const r=$('#vCo').hidden?await pdfPlanilla():await pdfCorr();LAST=r;return r}catch(e){msg('Error al crear el PDF: '+e.message,1);console.error(e)}finally{$('#bShare').disabled=false}}
 function save(r){const b=new Blob([r.bytes],{type:'application/pdf'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=r.name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},3000)}
-$('#bPdf').onclick=async()=>{const r=await gen();if(r){save(r);msg('PDF creado: '+r.name)}};
-$('#bShare').onclick=async()=>{const r=await gen();if(!r)return;const f=new File([r.bytes],r.name,{type:'application/pdf'});try{await navigator.share({files:[f],title:r.name})}catch(e){if(e.name!='AbortError')msg('No se pudo compartir',1)}};
-try{if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.pdf',{type:'application/pdf'})]}))$('#bShare').hidden=false}catch(e){}
+$('#bShare').onclick=async()=>{const r=await gen();if(!r)return;const f=new File([r.bytes],r.name,{type:'application/pdf'});try{await navigator.share({files:[f],title:r.name})}catch(e){if(e.name!='AbortError'){save(r);msg('No se pudo compartir; se ha descargado el PDF',1)}}};
 
 // ---------- listado y eventos
 $('#sel').onchange=e=>{DB.cur=e.target.value;paintSimple()};

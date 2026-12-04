@@ -78,7 +78,6 @@ p{margin:0;color:var(--muted);line-height:1.4}
   <input id="street" placeholder="Nombre de calle" aria-label="Nombre de la calle" autocomplete="off" enterkeyhint="done">
   <button class="ib" id="bOpen" aria-label="Cargar captura"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 9"/></svg><span>Captura</span></button>
   <button class="ib main" id="bShare" aria-label="Compartir PDF"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/></svg><span>Compartir</span></button>
-  <button class="ib" id="bPdf" aria-label="Exportar PDF"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button>
   <input type="file" id="fImg" accept="image/*" hidden>
  </header>
  <nav id="tools" aria-label="Herramientas"></nav>
@@ -624,7 +623,6 @@ async function makePdf(){
  put(x+`trailer\n<</Size 7/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
  return new Blob(parts,{type:'application/pdf'});
 }
-$('bPdf').onclick=async()=>{const b=await makePdf();b?save(fname('pdf'),b):say('El dibujo es demasiado grande para exportarlo.')};
 $('bShare').onclick=async()=>{
  const b=await makePdf();if(!b)return say('El dibujo es demasiado grande para compartirlo.');
  const f=new File([b],fname('pdf'),{type:'application/pdf'});
