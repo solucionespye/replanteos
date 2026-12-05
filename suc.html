@@ -14,6 +14,9 @@ button.on{background:var(--a);border-color:var(--a)}button.r{background:#a33;bor
 h3{margin:16px 0 4px;font-size:14px;color:var(--m);font-weight:600}
 .i{width:100%;margin:3px 0;background:var(--c);color:var(--t);border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit}
 textarea{width:100%;min-height:80px;background:var(--c);color:var(--t);border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit}
+.g{display:flex;flex-wrap:wrap;gap:8px}.g .ft{position:relative;width:96px;font-size:11px;text-align:center;word-break:break-all;color:var(--m)}.g .ft img{width:96px;height:96px;object-fit:cover;border-radius:8px;display:block;cursor:pointer}
+.g .fx{position:absolute;top:3px;right:3px;width:18px;height:18px;min-width:0;margin:0;padding:0;border-radius:50%;border:0;background:rgba(229,57,53,.95);color:#fff;font-size:10px;line-height:18px;display:flex;align-items:center;justify-content:center}
+button.d{background:transparent;color:#e5534b;border-color:#e5534b}button.s{background:transparent;color:#2ea36b;border-color:#2ea36b}.row.f>button{flex:1;margin:0}
 .fo{display:flex;flex-wrap:wrap;gap:6px}.fo img{width:96px;height:96px;object-fit:cover;border-radius:8px}
 .cam{display:block;text-align:center;background:var(--a);border-radius:10px;padding:12px;margin:8px 0}
 #cam-overlay{display:none;position:fixed;inset:0;z-index:100000;background:#000;flex-direction:column}
@@ -390,6 +393,15 @@ async function borrarR(id){const ids=[],add=i=>{ids.push(i);AR.filter(x=>x.der==
 if(!confirm('¿Borrar este registro'+(ids.length>1?' y los '+(ids.length-1)+' que salen de él':'')+' con sus fotos de la app? (la carpeta del móvil no se toca)'))return;
 for(const f of await all('f'))if(ids.includes(f.a))await del('f',f.id);for(const i of ids){await del('a',i);await del('c','parte_'+i)}
 AR=AR.filter(a=>!ids.includes(a.id));history.back()}
+/* Borrar registro = vaciar sus datos: queda sin rellenar (se conserva en la lista y en el plano). Quita estado, orientación, situación, notas, parte CR y fotos */
+async function borrarDatos(){const a=cur();if(!a)return;if(!confirm('¿Borrar los datos de este registro y sus fotos? El registro se queda sin rellenar.'))return;
+const F=(await all('f')).filter(f=>f.a==a.id);for(const f of F)await del('f',f.id);
+if(F.length)fsq(async()=>{const d=await dirA(a);for(const f of F){try{await d.removeEntry(f.fn)}catch(e){}}});
+if(a.parte){await del('c','parte_'+a.id);fsq(async()=>{try{await(await dirP(sOf(a.s))).removeEntry(crNom(a))}catch(e){}})}
+Object.assign(a,{ab:null,or:'',sol:'',tg:[],nota:'',nv:false,alt:'',pa:'',ps:'',ub:''});delete a.parte;if(isCR(a))a.cr=crIni(a);
+await save(a);const s=sOf(a.s);if(s){s.ub=(s.ub||[]).filter(u=>u.n||u.c||u.co||AR.some(q=>q.s==s.id&&q.ub==u.id));await put('s',s)}draw()}
+/* Guardar registro: los cambios ya se guardan al hacerlos; esto fuerza el guardado de lo pendiente y vuelve a la lista */
+async function guardarReg(){const a=cur();if(a){await save(a);const s=sOf(a.s);if(s)await put('s',s)}history.back()}
 const mov=async(dx,dy)=>{const a=cur();a.dx=(a.dx||0)+dx;a.dy=(a.dy||0)+dy;await save(a);draw()};
 let NT4;const ren=v=>{const a=cur();a.n=v;clearTimeout(NT4);NT4=setTimeout(()=>put('a',a),500)};
 async function ver(id){const a=AR.find(x=>x.id==id),s=sOf(a.s),AM={};AR.filter(x=>x.s==s.id).forEach(x=>AM[x.pid]=x);
@@ -433,7 +445,7 @@ async function nuevaUb(){const a=cur();await mkUb(a);await save(a);draw().then((
 /* coordenadas de la urbanización: botón con el GPS del móvil o escritas a mano */
 async function coordUb(bt){const a=cur(),s=sOf(a.s),u=(s.ub||[]).find(x=>x.id==a.ub);if(!u)return;if(!navigator.geolocation)return alert('Este dispositivo no da la ubicación');const t=bt.textContent;bt.disabled=true;bt.textContent='Buscando…';
 navigator.geolocation.getCurrentPosition(async p=>{u.co=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6);await put('s',s);bt.disabled=false;bt.textContent=t;const i=$('#ubc');if(i)i.value=u.co},e=>{bt.disabled=false;bt.textContent=t;alert('No se pudo obtener la ubicación'+(e.code==1?': permiso denegado':'. Inténtalo de nuevo al aire libre'))},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
-const regUI=a=>{const H=AR.filter(x=>x.der==a.id);return(a.der?`<h3>Posición en el plano</h3><input class=i placeholder="Nombre en el plano" value="${X(a.n)}" oninput="ren(this.value)"><div class=m>Pulsa «Ver en el plano» para mover el cuadrado con las flechas viéndolo</div><button class="on w" onclick="ver('${a.id}')">Ver en el plano</button><button class="r w" onclick="borrarR('${a.id}')">Borrar este registro</button>`:'')+`<h3>Registros que salen de este${H.length?' ('+H.length+')':''}</h3>`+H.map(h=>`<div class=k onclick="go({v:'arq',a:'${h.id}'})"><b>${X(h.n)}${idt(h)}</b></div>`).join('')+(ADDN===a.id?`<div class=k><input id=nrn class=i placeholder="Nombre del nuevo registro: ARQ 5, CR 3… (con ID: ARQ 5 (ID 12345))" onkeydown="if(event.key==='Enter')nuevoReg()"><div class=row><button class=on onclick="nuevoReg()">Añadir</button><button onclick="ADDN=null;draw()">Cancelar</button></div></div>`:`<button class=w onclick="abreAdd()">＋ Añadir registro que sale de este</button>`)};
+const regUI=a=>{const H=AR.filter(x=>x.der==a.id);return(a.der?`<h3>Posición en el plano</h3><input class=i placeholder="Nombre en el plano" value="${X(a.n)}" oninput="ren(this.value)"><div class=m>Pulsa «Ver en el plano» para mover el cuadrado con las flechas viéndolo</div><button class="on w" onclick="ver('${a.id}')">Ver en el plano</button><button class="r w" onclick="borrarR('${a.id}')">Eliminar este registro del plano</button>`:'')+`<h3>Registros que salen de este${H.length?' ('+H.length+')':''}</h3>`+H.map(h=>`<div class=k onclick="go({v:'arq',a:'${h.id}'})"><b>${X(h.n)}${idt(h)}</b></div>`).join('')+(ADDN===a.id?`<div class=k><input id=nrn class=i placeholder="Nombre del nuevo registro: ARQ 5, CR 3… (con ID: ARQ 5 (ID 12345))" onkeydown="if(event.key==='Enter')nuevoReg()"><div class=row><button class=on onclick="nuevoReg()">Añadir</button><button onclick="ADDN=null;draw()">Cancelar</button></div></div>`:`<button class=w onclick="abreAdd()">＋ Añadir registro que sale de este</button>`)};
 
 /* ---- fotos ---- */
 async function reduce(f){const b=await createImageBitmap(f),k=Math.min(1,1920/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}
@@ -555,8 +567,9 @@ ${EL[a.pid]?`<h3>Orientación en el plano${!a.or?' · ⚠ falta':''}</h3><div cl
 ${EL[a.pid]?nvUI(a,EL[a.pid],NV):''}${altUI(a,EL)}
 <h3>Situación</h3><div class=row>${TAGS.map(t=>`<button class="${a.tg.includes(t)?'on':''}" onclick="setTg('${t}')">${t}</button>`).join('')}</div>
 ${a.tg.includes('No existe')?puUI(a,NB):''}${a.tg.includes('Dentro de urb.')?ubUI(a):''}${isCR(a)?crUI(a,tpl):''}${regUI(a)}<h3>Notas</h3><textarea oninput="nota(this.value)">${X(a.nota)}</textarea>
-<h3>Fotos (${F.length})</h3><div class=m>Carpeta: FOTOS/${X(rnom(a))}</div><button class="on w" onclick="abrirCam()">📷 Cámara (ráfaga)</button><input id=camf type=file accept="image/*" capture=environment multiple hidden onchange="addFoto(this)"><label class=m style="text-align:center">o elegir de la galería<input type=file accept="image/*" multiple hidden onchange="addFoto(this)"></label>
-<div class=fo>${F.map(f=>{const u=URL.createObjectURL(f.b);URLS.push(u);return`<img src="${u}" onclick="delFoto('${f.id}')">`}).join('')}</div><p class=m>Toca una foto para borrarla.${PERM?'':' Sin carpeta conectada las fotos solo se guardan en la app.'}</p>`}}
+<h3>Fotos (${F.length})</h3><div class=m>Carpeta: FOTOS/${X(rnom(a))}</div><div class="row f"><button class=on onclick="abrirCam()">Cámara</button><button class=on onclick="$('#gal').click()">Galería</button></div><input id=camf type=file accept="image/*" capture=environment multiple hidden onchange="addFoto(this)"><input id=gal type=file accept="image/*" multiple hidden onchange="addFoto(this)">
+<div class=g>${F.map(f=>{const u=URL.createObjectURL(f.b);URLS.push(u);return`<div class=ft><img src="${u}" onclick="verFoto('${f.id}')"><button type=button class=fx aria-label="Borrar foto" onclick="delFoto('${f.id}')">✕</button>${X(f.fn)}</div>`}).join('')}</div>${PERM?'':'<p class=m>Sin carpeta conectada las fotos solo se guardan en la app.</p>'}
+<div class="row f" style="margin-top:16px"><button class=d onclick="borrarDatos()">Borrar registro</button><button class=s onclick="guardarReg()">Guardar registro</button></div>`}}
 
 (async()=>{drawFs();await carga();history.replaceState(S,'');drawFs();draw();if(PERM)syncAll()})();
 
