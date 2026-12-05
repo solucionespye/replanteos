@@ -459,6 +459,24 @@ async function crCancel(){if(PS&&PS.id==R.id){R.d=PS.d;if(PS.parte===undefined)d
 async function crVer(){const c=await get('c','parte_'+R.id);if(c)compartir(c.b,crNom(R),'application/pdf')}
 const crRec=()=>{try{return JSON.parse(localStorage.getItem('cr_tecnicos')||'[]')}catch(e){return[]}};
 const crRecuerda=n=>{n=(n||'').trim().toUpperCase();if(!n)return;try{localStorage.setItem('cr_tecnicos',JSON.stringify([n,...crRec().filter(x=>x!=n)].slice(0,10)))}catch(e){}};
+
+/* parte CR dentro de la propia pantalla del registro (mismas opciones que la pantalla «Parte CR»): se rellena y se genera ahí mismo */
+const crForm=()=>{const d=R.d,rc=crRec(),
+ sel=(k,ops)=>`<select data-k=${k}><option value="">—</option>${ops.map(o=>`<option${d[CRK[k]]==o?' selected':''}>${X(o)}</option>`).join('')}</select>`,
+ inp=(k,ph,l)=>`<input data-k=${k} ${l?'list=tec ':''}value="${X(d[CRK[k]]||'')}" placeholder="${ph}" autocomplete=off>`,
+ ok=R.parte===crSig(R),falta=crFalta(R);
+ return `<datalist id=tec>${rc.map(n=>`<option value="${X(n)}">`).join('')}</datalist><div class=c><b>Parte CR</b>
+  <label>Población${inp('pob','Población')}</label>
+  <label>Dirección${inp('dir','Calle / camino')}</label>
+  <label>Turno de trabajo${sel('tur',['Mañana','Tarde'])}</label>
+  <label>Técnico 1${inp('t1','Nombre y apellidos',1)}</label>
+  <label>Técnico 2${inp('t2','Nombre y apellidos',1)}</label>
+  <label>Ubicación de la CCRR${sel('ubi',UBI)}</label>
+  <label>Existencia de bomba extractora de agua${sel('bom',SN)}</label>
+  <label>CCRR: longitud cuello mayor de 3 m${sel('cue',SN)}</label>
+  <small id=crst style="align-self:stretch;white-space:normal;overflow-wrap:anywhere">${ok?'Parte generado y al día':falta?'Faltan datos por rellenar':'Datos completos: pulsa Generar parte CR'}</small>
+  <button class=p id=crb onclick="crGenera(false)">${ok?'Volver a generar parte CR':'Generar parte CR'}</button>
+  <button id=crv onclick=crVer() ${ok?'':'style="display:none"'}>Compartir parte PDF</button></div>`};
 const obsT=r=>{const o=(r.d[OBS]||'').trim();return SC_RE.test(o)?'':o},cand=r=>obsT(r)||r.d[privKey(r)]=='SI',norm=s=>s.toUpperCase().replace(/[\s.\-_]/g,'');
 /* motivos para el bocadillo: sin "Poste en altura (>8 m)" ni "Solicitud a conservación"; si en "Poste en altura (>8m)" está SI se avisa */
 const mas8=r=>tipoDe(r)=='Poste'&&r.d[ALT]=='SI';
@@ -659,7 +677,7 @@ async function drawI(){
    cols(R).map((c,i)=>{if(['id','idn','fixed','tipo'].includes(c[1])||((c[1]=='gps'||c[1]=='nom')&&R.d[privKey(R)]!='SI'))return'';const v=R.d[c[0]]||'';
     return `<label>${X(lbl(c))}`+(c[1]=='sel'?`<select data-i=${i}><option value="">—</option>${(c[0]=='Modelo'?modOpts(v):v&&!c[2].includes(v)?[...c[2],v]:c[2]).map(o=>`<option${v==o?' selected':''}>${X(o)}</option>`).join('')}${c[0]=='Modelo'?`<option value="${ADD}">＋ Añadir modelo…</option>`:''}</select>`:
      c[1]=='gps'?`<div class=r><input style="flex:3" data-i=${i} value="${X(v)}" placeholder="lat, lon"><button type=button class=p onclick=coords()>GPS</button></div>`:c[1]=='area'?`<textarea rows=3 data-i=${i}>${X(v)}</textarea>`:`<input data-i=${i} type="${c[1]=='date'?'date':'text'}" value="${X(v)}">`)+`</label>`}).join('')+`</div>
-   ${tipoDe(R)=='CR'?`<div class=c><button class=p onclick="go({v:'p',t:'${R.t}',g:${R.g},r:'${R.id}'})">${R.parte===crSig(R)?'Parte CR · ver o editar':'Rellenar parte CR'}</button></div>`:''}
+   ${tipoDe(R)=='CR'?crForm():''}
    <div class=c><b>Fotos (${F.length})</b><div class=r><button class=p onclick=abrirCam()>Cámara</button><button class=p onclick="$('#gal').click()">Galería</button></div>
    <input id=cam type=file accept="image/*" capture=environment hidden onchange=addFoto(this)><input id=gal type=file accept="image/*" multiple hidden onchange=addFoto(this)>
    <div class=g>${F.map((f,i)=>`<div class=ft><img src="${URL.createObjectURL(f.b)}" onclick="verFoto('${f.id}')"><button type=button class=fx aria-label="Borrar foto" onclick="delFoto('${f.id}')">✕</button>${X(rnom(R))}${i?'_'+(i+1):''}.jpg</div>`).join('')}</div></div>
@@ -673,7 +691,7 @@ document.addEventListener('focusin',e=>{if(esTxt(e.target)){e.target.setAttribut
 document.addEventListener('input',e=>{const t=e.target;if(!esTxt(t)||e.isComposing)return;const u=t.value.toUpperCase();if(u!==t.value){const a=t.selectionStart,b=t.selectionEnd;t.value=u;try{t.setSelectionRange(a,b)}catch(_){}}},true);
 /* al cambiar el tipo de poste o el modelo cambia el nombre: se renombran la carpeta y las fotos en el móvil */
 const renCarp=()=>{const r=R,tt=T.find(x=>x.id==r.t);if(tt)fs(()=>rawR(tt,r))};
-$('#m').oninput=$('#m').onchange=e=>{const k0=e.target.dataset.k;if(k0&&R){R.d[CRK[k0]]=e.target.value;if(e.type=='change'&&(k0=='t1'||k0=='t2'))crRecuerda(e.target.value);put('r',R);const st=$('#crst');if(st)st.textContent=R.parte===crSig(R)?'Parte generado y al día':crFalta(R)?'Faltan datos por rellenar':'Datos completos: pulsa Aceptar para generar el parte y dar la CR por completa';return}const i=e.target.dataset.i;if(i!=null&&R){const k=cols(R)[i][0];let val=e.target.value;
+$('#m').oninput=$('#m').onchange=e=>{const k0=e.target.dataset.k;if(k0&&R){R.d[CRK[k0]]=e.target.value;if(e.type=='change'&&(k0=='t1'||k0=='t2'))crRecuerda(e.target.value);put('r',R);const st=$('#crst');if(st){const ok=R.parte===crSig(R),gb=$('#crb');st.textContent=ok?'Parte generado y al día':crFalta(R)?'Faltan datos por rellenar':gb?'Datos completos: pulsa Generar parte CR':'Datos completos: pulsa Aceptar para generar el parte y dar la CR por completa';if(gb)gb.textContent=ok?'Volver a generar parte CR':'Generar parte CR';const cv=$('#crv');if(cv)cv.style.display=ok?'':'none'};return}const i=e.target.dataset.i;if(i!=null&&R){const k=cols(R)[i][0];let val=e.target.value;
  if(val==ADD){if(e.type!='change')return;const n=(prompt('Modelo (solo para esta arqueta):')||'').trim().toUpperCase();if(!n){e.target.value=R.d[k]||'';return}
   val=n;R.d[k]=val;put('r',R);renCarp();draw();return}
  R.d[k]=val;put('r',R);if(k=='Tipo de poste'||k=='Modelo'){renCarp();draw()}else fsDatos();if(k==privKey(R))draw()}};
