@@ -342,7 +342,7 @@ return`<h3>${X(t[0].toUpperCase()+t.slice(1))} en este registro</h3><div class=r
 const altUI=(a,EL)=>{const L=AR.filter(q=>q.alt==a.id&&q.nv);return L.map(o=>`<h3>Alternativa para ${X(tpU(EL[o.pid]))}</h3><div class=m style="color:#2f6fe8">◯ Este registro es la alternativa de ${X(lab(o))}, que no es viable. En el plano lleva círculo discontinuo azul.</div><button onclick="quitaAlt('${o.id}')">Quitar esta alternativa</button>`).join('')};
 const setOr=async v=>{const a=cur();a.or=a.or===v?'':v;await save(a);draw()};
 async function subir(file){try{const ab=await file.arrayBuffer(),esPdf=esPdfAb(ab);let PD=null,r;let CV=null;if(esPdf){PD=await formasPdf(ab);r=infoT(PD.T)}else{r=leePpt(ab);if(r.arq.length)CV=await convPpt(file,ab,r)}const PX=PD||(CV&&CV.PD);if(!r.arq.length)return alert('No he encontrado arquetas (ID …) en ese '+(esPdf?'PDF':'.ppt'));
-const code=r.suc||file.name.replace(/\.(ppt|pdf)$/i,'');if(SU.some(s=>s.code==code)&&!confirm('Ya existe '+code+'. ¿Añadirla otra vez?'))return;
+const code=file.name.replace(/\.(pptx?|pdf)$/i,'').trim()||r.suc||'SUC';if(SU.some(s=>s.code==code)&&!confirm('Ya existe '+code+'. ¿Añadirla otra vez?'))return;
 let tc=['',''];try{tc=JSON.parse(localStorage.getItem('suc_tec'))||tc}catch(e){}let pv='';try{pv=localStorage.getItem('suc_prov')||''}catch(e){}const s={id:uid(),code,ct:r.ct,miga:r.miga,file:file.name,ts:Date.now(),tec1:tc[0],tec2:tc[1],fecha:hoy(),etq:code,def:'B',tr:{},prov:pv};if(PX){s.g=PX.SL;s.fromPdf=true}else try{s.g=formas(ab)}catch(e){}await put('s',s);SU.push(s);await put('c',{id:'ppt_'+s.id,b:CV?CV.pdf:file});if(CV)await put('c',{id:'orig_'+s.id,b:file});if(PX)await guardaBg(s,PX);
 for(const x of r.arq){const a={id:s.id+'_'+x.id,s:s.id,pid:x.id,n:x.n,ab:null,or:'',sol:'',tg:[],nota:'',ts:0};await put('a',a);AR.push(a)}
 if(PERM)esq(s);go({v:'suc',s:s.id})}catch(e){alert('Error leyendo el archivo: '+e.message)}}
@@ -569,7 +569,7 @@ ${EL[a.pid]?nvUI(a,EL[a.pid],NV):''}${altUI(a,EL)}
 ${a.tg.includes('No existe')?puUI(a,NB):''}${a.tg.includes('Dentro de urb.')?ubUI(a):''}${isCR(a)?crUI(a,tpl):''}${regUI(a)}<h3>Notas</h3><textarea oninput="nota(this.value)">${X(a.nota)}</textarea>
 <h3>Fotos (${F.length})</h3><div class=m>Carpeta: FOTOS/${X(rnom(a))}</div><div class="row f"><button class=on onclick="abrirCam()">Cámara</button><button class=on onclick="$('#gal').click()">Galería</button></div><input id=camf type=file accept="image/*" capture=environment multiple hidden onchange="addFoto(this)"><input id=gal type=file accept="image/*" multiple hidden onchange="addFoto(this)">
 <div class=g>${F.map(f=>{const u=URL.createObjectURL(f.b);URLS.push(u);return`<div class=ft><img src="${u}" onclick="verFoto('${f.id}')"><button type=button class=fx aria-label="Borrar foto" onclick="delFoto('${f.id}')">✕</button>${X(f.fn)}</div>`}).join('')}</div>${PERM?'':'<p class=m>Sin carpeta conectada las fotos solo se guardan en la app.</p>'}
-<div class="row f" style="margin-top:16px"><button class=d onclick="borrarDatos()">Borrar registro</button><button class=s onclick="guardarReg()">Guardar registro</button></div>`}}
+<div class="row f" style="margin-top:16px"><button class=d onclick="borrarDatos()">Borrar datos</button><button class=s onclick="guardarReg()">Guardar registro</button></div>`}}
 
 (async()=>{drawFs();await carga();history.replaceState(S,'');drawFs();draw();if(PERM)syncAll()})();
 
