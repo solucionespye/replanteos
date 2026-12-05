@@ -293,6 +293,7 @@
   .btn-danger{background:#fff;border:1px solid #d64545;color:#d64545;padding:9px 14px;border-radius:3px;cursor:pointer;font-size:12.5px;font-weight:600;margin-right:auto;}
 
   .leaflet-popup-content{font-family:'Inter',sans-serif;font-size:13px;min-width:190px;}
+  #map.mover-obra .leaflet-interactive{cursor:move !important}
   .popup-title{font-weight:700;margin-bottom:2px;}
   .popup-meta{color:var(--ink-soft);font-size:11.5px;font-family:'Inter',sans-serif;margin-bottom:8px;}
   .popup-select{width:100%;padding:5px;border:1px solid var(--line);border-radius:3px;margin-bottom:6px;font-size:12.5px;}
@@ -2614,6 +2615,81 @@ setTimeout(window.hideIntro, 15000);
     }
   });
 
+  // ---------- MOVER OBRA EN EL MAPA (solo PC): mantener Ctrl+Alt y arrastrar el punto ----------
+  let moverTeclas = false, arrastreObra = false;
+  function aplicarModoMover(){
+    const on = moverTeclas || arrastreObra;
+    if(on){ map.dragging.disable(); } else { map.dragging.enable(); }
+    map.getContainer().classList.toggle('mover-obra', moverTeclas);
+  }
+  document.addEventListener('keydown', e => { if(e.ctrlKey && e.altKey && !moverTeclas){ moverTeclas = true; aplicarModoMover(); } });
+  document.addEventListener('keyup', e => { if(!(e.ctrlKey && e.altKey) && moverTeclas){ moverTeclas = false; aplicarModoMover(); } });
+  window.addEventListener('blur', () => { if(moverTeclas){ moverTeclas = false; aplicarModoMover(); } });
+
+  async function guardarNuevaPosicion(obra, lat, lon){
+    if(navigator.onLine === false){ alert(AVISO_SIN_CONEXION); return false; }
+    try{
+      const {data, error} = await supabaseClient.from('obras').update({
+        lat, lon,
+        modificado: new Date().toISOString(),
+        modificadoPorUid: currentUser?.id || null,
+        modificadoPorNombre: currentProfile?.nombre || currentProfile?.email || null
+      }).eq('id', obra.id).select('id');
+      if(error) throw error;
+      if(!data || !data.length){ alert('No se ha podido guardar: tu usuario no tiene permiso para modificar esta obra.'); return false; }
+      return true;
+    }catch(e){
+      console.error(e);
+      if(esErrorDeRed(e)) alert(AVISO_SIN_CONEXION);
+      else alert('Error guardando la nueva posición.\n\n' + (e.message || e));
+      return false;
+    }
+  }
+
+  function iniciarArrastreObra(ev, marker, obra){
+    const oe = ev.originalEvent;
+    if(!oe || oe.button !== 0 || !(oe.ctrlKey && oe.altKey) || arrastreObra) return;
+    oe.preventDefault();
+    const orig = marker.getLatLng();
+    const inicio = {x: oe.clientX, y: oe.clientY};
+    let movido = false, cancelado = false;
+    arrastreObra = true; aplicarModoMover();
+    const mover = e => {
+      if(!movido && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 5) return;
+      movido = true;
+      marker.setLatLng(map.mouseEventToLatLng(e));
+    };
+    const esc = e => { if(e.key === 'Escape'){ cancelado = true; marker.setLatLng(orig); } };
+    const fin = async () => {
+      document.removeEventListener('mousemove', mover, true);
+      document.removeEventListener('mouseup', fin, true);
+      document.removeEventListener('keydown', esc, true);
+      if(!movido || cancelado){
+        if(movido) setTimeout(() => map.closePopup(), 0);
+        arrastreObra = false; aplicarModoMover(); return;
+      }
+      setTimeout(() => map.closePopup(), 0);   // evita que se abra el globo al soltar
+      const nueva = marker.getLatLng();
+      const lat = Number(nueva.lat.toFixed(6)), lon = Number(nueva.lng.toFixed(6));
+      const nombre = obra.direccion || 'esta obra';
+      let ok = false;
+      if(confirm('¿Mover la obra «' + nombre + '» a esta nueva posición?\n\nNuevas coordenadas: ' + lat + ', ' + lon)){
+        ok = await guardarNuevaPosicion(obra, lat, lon);
+      }
+      arrastreObra = false; aplicarModoMover();
+      if(ok){
+        obra.lat = lat; obra.lon = lon;
+        const loc = obras.find(o => o.id === obra.id); if(loc){ loc.lat = lat; loc.lon = lon; }
+        renderAll();
+      }else{
+        marker.setLatLng(orig);
+      }
+    };
+    document.addEventListener('mousemove', mover, true);
+    document.addEventListener('mouseup', fin, true);
+    document.addEventListener('keydown', esc, true);
+  }
+
   // ---------- RENDER ----------
   // Tamaño del punto según el zoom: pequeño de lejos, más grande al acercar
   function radioZoom(){ const z = map.getZoom(); return z <= 9 ? 5 : z <= 11 ? 6 : z <= 13 ? 7 : z <= 15 ? 8 : 10; }
@@ -2696,6 +2772,7 @@ setTimeout(window.hideIntro, 15000);
       marker.bindPopup(popupDiv, {autoPan:false});   // el centrado se hace en 'popupopen'
       markersById[obra.id] = marker;
       marker.on('click', () => destacarCardMapa(obra.id));
+      marker.on('mousedown', ev => iniciarArrastreObra(ev, marker, obra));
       if(dAlerta !== null){   // aviso de replanteo: anillo exterior (rojo = vencido, violeta = próximo)
         alertBadges.push(L.circleMarker([obra.lat, obra.lon], {radius: radioZoom() + 4, color: late ? '#d90429' : '#7c3aed', weight: 3, fill: false, interactive: false}).addTo(map));
       }
