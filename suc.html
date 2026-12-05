@@ -534,7 +534,7 @@ const b=mkPdf(J),nm=safe(s.etq||s.code)+'.pdf';await put('c',{id:'pdf_'+s.id,b,n
 async function compartir(b,nm){const f=new File([b],nm,{type:'application/pdf'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nm});return}}catch(e){if(e&&e.name=='AbortError')return}const u=document.createElement('a');u.href=URL.createObjectURL(b);u.download=nm;document.body.appendChild(u);u.click();setTimeout(()=>{u.remove();URL.revokeObjectURL(u.href)},5000)}
 async function pdfComp(id){const c=await get('c','pdf_'+id);if(!c)return alert('Primero genera el PDF');await compartir(c.b,c.nm)}
 /* ---- pantallas ---- */
-function go(s){ADDN=null;S=s;history.pushState(s,'');draw()}
+function go(s){ADDN=null;S=s;history.pushState(s,'');const top=()=>{scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;const m=$('#m');if(m)m.scrollTop=0};top();const r=draw();if(r&&r.then)r.then(top)}
 onpopstate=e=>{if(LBIGN){LBIGN=false;return}if($('#lb').classList.contains('show')){cerrarFoto(true);return}if($('#cam-overlay').classList.contains('show')){cerrarCam(true);return}S=e.state||{v:'home'};draw()};
 $('#pp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)subir(f)};
 const cnt=id=>{const l=AR.filter(a=>a.s==id);return[l.filter(a=>a.ab===true).length,l.length]};
