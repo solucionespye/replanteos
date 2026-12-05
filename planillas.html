@@ -235,9 +235,9 @@ function buildChips(){const b=$('#chips');CH.forEach(t=>{const x=document.create
   setCell(foc.r,foc.c,t[0]=='+'?(cur?cur+' ':'')+t:t);later()};b.appendChild(x)});
  [['cF',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows[foc.r].c.forEach((_,c)=>setCell(foc.r,c,v))}],['cC',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows.forEach((r,ri)=>{if(ri>=foc.r&&(r.l||'').trim())setCell(ri,foc.c,v)})}],
   ['cA',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows.forEach((r,ri)=>{if((r.l||'').trim())r.c.forEach((_,c)=>setCell(ri,c,v))})}],['cX',()=>setCell(foc.r,foc.c,'')]].forEach(([id,f])=>$('#'+id).onclick=()=>{if(!doc().rows.length)return msg('Primero crea la tabla',1);f();later()})}
-function contar(){const d=doc();let v=0,lo=0;for(const r of d.rows)for(let s of r.c){s=(s||'').toUpperCase().replace(/\+\s*\d*\s*ASC\w*/g,'').trim();if(!s)continue;if(/SIN\s*VIV|^SV$/.test(s))continue;if(/LOCAL/.test(s)){lo++;continue}
+function contar(){const d=doc();let v=0,lo=0,as=0;for(const r of d.rows)for(let s of r.c){s=(s||'').toUpperCase().replace(/\+?\s*(\d*)\s*ASC\w*/g,(m,n)=>{as+=n?parseInt(n):1;return ''}).trim();if(!s)continue;if(/SIN\s*VIV|^SV$/.test(s))continue;if(/LOCAL/.test(s)){lo++;continue}
   for(const t of s.split(',').map(x=>x.trim()).filter(Boolean)){const m=t.match(/^(?:ATICO\s*)?([A-Z])\s*-\s*([A-Z])$/);if(m)v+=Math.max(1,m[2].charCodeAt(0)-m[1].charCodeAt(0)+1);else v++}}
- d.viv=String(v);if(lo)d.locs=String(lo);paintSimple();later();msg('Viviendas: '+v+(lo?' · Locales: '+lo:'')+' (es una sugerencia, revísalo)')}
+ v+=as;d.viv=String(v);if(lo)d.locs=String(lo);paintSimple();later();msg('Viviendas: '+v+(as?' (incluye '+as+' ascensor'+(as>1?'es':'')+')':'')+(lo?' · Locales: '+lo:'')+' (es una sugerencia, revísalo)')}
 
 // ---------- imagen del croquis
 function idbSet(k,v){return new Promise(r=>{try{if(v)localStorage.setItem(LSI+k,v);else localStorage.removeItem(LSI+k);r(true)}catch(e){r(false)}})}
@@ -304,7 +304,7 @@ async function pdfCorr(){const d=doc(),{PDFDocument}=PDFLib,pdf=await PDFDocumen
  f.updateFieldAppearances(await pdf.embedFont(PDFLib.StandardFonts.Helvetica));
  return{bytes:await pdf.save(),name:'Correccion_direccion_EETT._'+(slug(d.co.ini.dir||d.co.cor.dir)||'SIN_DIRECCION')+(d.co.ini.num?'_'+slug(d.co.ini.num):'')+'.pdf'}}
 let LAST=null;
-async function gen(){$('#bShare').disabled=true;try{const r=$('#vCo').hidden?await pdfPlanilla():await pdfCorr();LAST=r;return r}catch(e){msg('Error al crear el PDF: '+e.message,1);console.error(e)}finally{$('#bShare').disabled=false}}
+async function gen(){if(!$('#vCo').hidden){const c=doc().co||{ini:{},cor:{}};if(!String(c.ini&&c.ini.dir||'').trim()||!String(c.cor&&c.cor.dir||'').trim()){msg('Rellena al menos la dirección (calle) antigua y la nueva antes de compartir',1);return null}}$('#bShare').disabled=true;try{const r=$('#vCo').hidden?await pdfPlanilla():await pdfCorr();LAST=r;return r}catch(e){msg('Error al crear el PDF: '+e.message,1);console.error(e)}finally{$('#bShare').disabled=false}}
 function save(r){const b=new Blob([r.bytes],{type:'application/pdf'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=r.name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},3000)}
 $('#bShare').onclick=async()=>{const r=await gen();if(!r)return;const f=new File([r.bytes],r.name,{type:'application/pdf'});try{await navigator.share({files:[f],title:r.name})}catch(e){if(e.name!='AbortError'){save(r);msg('No se pudo compartir; se ha descargado el PDF',1)}}};
 
