@@ -85,5 +85,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/ppt2pdf.js": {
+      "maxDuration": 60
+    }
+  }
 }
