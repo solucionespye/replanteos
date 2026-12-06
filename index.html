@@ -853,7 +853,7 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none!im
  #mapa-cards{display:block;flex:1 1 0;min-height:0;overflow:auto;padding:12px 16px 30px;background:var(--paper,#f4f6fb)}
  #mapa-cards .mc-head{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:12.5px;color:var(--ink-soft)}
  #mapa-cards .mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
- #mapa-cards .ob{cursor:pointer}
+ #mapa-cards .ob{cursor:default}
  #mapa-cards .ob.sel{outline:2px solid var(--orange);box-shadow:0 0 0 4px rgba(79,107,255,.15)}
  #mapa-cards .more{grid-column:1/-1;text-align:center}
 }
@@ -2832,7 +2832,7 @@ setTimeout(window.hideIntro, 15000);
     const guarda = box.scrollTop;
     const cabecera = sola
       ? `<b>Obra seleccionada</b><button type="button" class="btn-secondary" id="mapa-todas">Ver las ${todas.length} obras</button>`
-      : `<b>${list.length} obra${list.length===1?'':'s'}</b><span>· pulsa una tarjeta o un punto del mapa</span>`;
+      : `<b>${list.length} obra${list.length===1?'':'s'}</b><span>· pulsa un punto del mapa o el botón Ver de la tarjeta</span>`;
     box.innerHTML = `<div class="mc-head">${cabecera}</div>` +
       (list.length ? `<div class="mc-grid">${list.slice(0, mapaShown).map(o => obraCardHTML(o)).join('')}${list.length > mapaShown ? `<div class="more"><button class="btn-secondary" id="mapa-more">Mostrar más (${list.length - mapaShown} restantes)</button></div>` : ''}</div>` : '<div class="empty-state">No hay obras con los filtros actuales.</div>');
     box.scrollTop = guarda;
@@ -2856,10 +2856,6 @@ setTimeout(window.hideIntro, 15000);
       else if(a === 'share') compartirObra(o);
       else if(a === 'fotos') abrirFotos(o);
       else if(a === 'editar') openModal(conCoords(o) ? L.latLng(o.lat,o.lon) : null, o);
-    }));
-    box.querySelectorAll('.ob').forEach(art => art.addEventListener('click', e => {
-      if(e.target.closest('button,input,label,a,select')) return;
-      const o = obras.find(x => String(x.id) === art.dataset.id); if(o) centrarObraEnMapa(o);
     }));
     if(mapaSel) box.querySelectorAll('.ob').forEach(x => x.classList.toggle('sel', x.dataset.id === mapaSel));
   }
