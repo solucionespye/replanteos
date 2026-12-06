@@ -556,38 +556,11 @@ const setDef=async(id,l)=>{const s=sOf(id);s.def=l;s.tr={};await put('s',s);draw
 const plano=(s,TR)=>{const ST0=new Set(puentes(s).flatMap(p=>p.st));return`<h3>Datos del plano (PDF)</h3>${[['tec1','Técnico 1'],['tec2','Técnico 2'],['fecha','Fecha'],['etq','Nombre del archivo PDF'],['prov','Provincia (para el parte CR)']].map(([k,p])=>`<input class=i placeholder="${p}" value="${X(s[k])}" oninput="fld('${s.id}','${k}',this.value)">`).join('')}
 <h3>Letra de los tramos (${TR.length}) · por defecto ${s.def||'B'}</h3><div class=row><button onclick="setDef('${s.id}','A')">Todos A</button><button onclick="setDef('${s.id}','B')">Todos B</button><button onclick="setDef('${s.id}','—')">Ninguna</button></div>
 ${TR.map(t=>{const st=ST0.has(t.k),d=TMd(s,t.k);return`<div class=k style="padding:6px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${X(t.n)}</span><button ${st?'disabled':''} onclick="cyc('${s.id}','${t.k}',${t.ar?1:0})">${st?'✖':(x=>x=='—'?'Sin letra':x)(lt0(s,t.k,t.ar))}</button></div>`+(st?'<small>Tachada: llega a un registro que no existe</small>':`<div class=row style="margin:6px 0 0"><input class=i style="flex:1;margin:0" placeholder="Tubos (ej. 2x110)" value="${X(d.tu)}" oninput="setTM('${s.id}','${t.k}','tu',this.value)"><input class=i style="flex:1;margin:0" inputmode=decimal placeholder="Metros" value="${X(d.me)}" oninput="setTM('${s.id}','${t.k}','me',this.value)"></div>`)+'</div>'}).join('')}
-<button class="on w" onclick="pdfGen('${s.id}')" ${GEN?'disabled':''}>${GEN?'Generando…':'Generar PDF'}</button><button class=w onclick="sucComp('${s.id}')" ${ZG?'disabled':''}>${ZG?'Preparando…':'Compartir SUC'}</button>`};
+<button class="on w" onclick="pdfGen('${s.id}')" ${GEN?'disabled':''}>${GEN?'Generando…':'Generar PDF'}</button>${s.pdf?`<button class=w onclick="pdfComp('${s.id}')">Compartir PDF</button>`:''}`};
 async function pdfGen(id){if(GEN)return;const s=sOf(id),fo=0;GEN=true;draw();try{const AM={};AR.filter(a=>a.s==id).forEach(a=>AM[a.pid]=a);const J=[];for(const sl of await geo(s))J.push(await jpg(svgPag(s,sl,AM)));if(!J.length)throw new Error('no he podido leer las hojas del .ppt');
 const b=mkPdf(J),nm=safe(s.etq||s.code)+'.pdf';await put('c',{id:'pdf_'+s.id,b,nm});if(PERM)fsq(async()=>wr(await dirS(s),nm,b));s.pdf=nm;await put('s',s)}catch(e){alert('PDF: '+e.message)}GEN=false;draw()}
 /* compartir: abre el menú de compartir del móvil con el PDF; si el navegador no puede, lo descarga */
 async function compartir(b,nm,ty){const f=new File([b],nm,{type:ty||'application/pdf'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nm});return}}catch(e){if(e&&e.name=='AbortError')return}const u=document.createElement('a');u.href=URL.createObjectURL(b);u.download=nm;document.body.appendChild(u);u.click();setTimeout(()=>{u.remove();URL.revokeObjectURL(u.href)},5000)}
-/* compartir SUC: copia en ZIP de toda la carpeta de la SUC (PDF, FOTOS/<registro>/ y PARTES CR/), con la misma estructura que en la carpeta del móvil */
-const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})(),crc32=u=>{let c=-1;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0};
-function mkZip(F){const en=new TextEncoder(),P=[],C=[],d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();let o=0;
-for(const f of F){const nb=en.encode(f.n),c=crc32(f.d),z=f.d.length,h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(10,tm,true);h.setUint16(12,dd,true);h.setUint32(14,c,true);h.setUint32(18,z,true);h.setUint32(22,z,true);h.setUint16(26,nb.length,true);P.push(h.buffer,nb,f.d);
-const g=new DataView(new ArrayBuffer(46));g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);g.setUint16(6,20,true);g.setUint16(8,0x800,true);g.setUint16(12,tm,true);g.setUint16(14,dd,true);g.setUint32(16,c,true);g.setUint32(20,z,true);g.setUint32(24,z,true);g.setUint16(28,nb.length,true);g.setUint32(42,o,true);C.push(g.buffer,nb);o+=30+nb.length+z}
-const cs=C.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,F.length,true);e.setUint16(10,F.length,true);e.setUint32(12,cs,true);e.setUint32(16,o,true);return new Blob([...P,...C,e.buffer],{type:'application/zip'})}
-let ZG=false;
-const tst=(m,ms)=>{let e=document.getElementById('toast3');if(!e){e=document.createElement('div');e.id='toast3';e.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:99;background:#222;color:#fff;border:1px solid #555;border-radius:10px;padding:12px;font-size:14px;text-align:center;display:none';document.body.appendChild(e)}e.textContent=m;e.style.display=m?'block':'none';clearTimeout(tst.t);if(m&&ms)tst.t=setTimeout(()=>tst(''),ms)};
-/* Compartir SUC: guarda solo el ZIP en la carpeta de la SUC y abre el menú de compartir. Chrome no deja compartir .zip desde una web (solo PDF, imágenes, audio, vídeo y texto), así que si no puede, abre el menú con los archivos sueltos (PDF, partes y fotos) */
-async function sucComp(id){if(ZG)return;ZG=true;draw();let z,nm,s,root,M=[];try{s=sOf(id);root=safe(s.code||s.id);const F=[],U=async b=>new Uint8Array(b instanceof Blob?await b.arrayBuffer():b),ars=AR.filter(a=>a.s==id),add=async(sub,n,b,t)=>{const d=await U(b);F.push({n:root+'/'+(sub?sub+'/':'')+n,d});M.push({n,d,t})};
-const p=await get('c','pdf_'+id);if(p)await add('',p.nm,p.b,'application/pdf');
-for(const f of await all('f')){const a=ars.find(x=>x.id==f.a);if(a)await add('FOTOS/'+rnom(a),f.fn,f.b,'image/jpeg')}
-for(const a of ars){const pt=await get('c','parte_'+a.id);if(pt)await add('PARTES CR',crNom(a),pt.b,'application/pdf')}
-if(!F.length)throw new Error('la carpeta de esta SUC está vacía (genera el PDF o añade fotos)');
-z=mkZip(F);nm=root+'.zip'}catch(e){alert('SUC: '+e.message);z=null}
-ZG=false;draw();if(!z)return;
-/* se guarda ya en la carpeta (en paralelo, sin esperar al menú de compartir) */
-const sv=PERM?fsq(async()=>wr(await dirS(s),nm,z)):Promise.resolve(false);
-let ok=false,det='';
-try{const zf=new File([z],nm,{type:'application/zip'});
- if(navigator.canShare&&navigator.canShare({files:[zf]})){await navigator.share({files:[zf],title:nm});ok=true}
- else{const L=M.map(m=>new File([m.d],m.n,{type:m.t}));if(navigator.canShare&&navigator.canShare({files:L})){det='ZIP no compartible desde el navegador: se comparten los archivos sueltos';await navigator.share({files:L,title:root});ok=true}else det='este navegador no deja compartir estos archivos'}
-}catch(e){if(e&&e.name=='AbortError')ok=true;else det=(e&&e.message)||'error al compartir'}
-const g=await sv;
-if(g)tst('ZIP guardado en la carpeta «'+DIR.name+'/'+root+'/'+nm+'»'+(det&&ok?' · '+det:'')+(!ok?' · no se pudo abrir el menú de compartir ('+det+'). Compártelo desde el gestor de archivos':''),7000);
-else tst(PERM?'No se pudo guardar el ZIP en la carpeta'+(det?' · '+det:''):'Sin carpeta elegida: el ZIP no se ha guardado',6000);
-if(!g&&!ok&&!PERM)await compartir(z,nm,'application/zip')}
 async function pdfComp(id){const c=await get('c','pdf_'+id);if(!c)return alert('Primero genera el PDF');await compartir(c.b,c.nm)}
 /* ---- pantallas ---- */
 function go(s){ADDN=null;S=s;history.pushState(s,'');const top=()=>{scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;const m=$('#m');if(m)m.scrollTop=0};top();const r=draw();if(r&&r.then)r.then(top)}
