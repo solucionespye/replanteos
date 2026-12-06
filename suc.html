@@ -131,7 +131,7 @@ return{SL,BG:BGS,T}}
 /* ---- conversión automática .ppt → PDF con best.free (gratis, sin registro). Solo se usa el PDF si sus registros y tramos coinciden con los del .ppt; si no, se sigue con el .ppt como siempre ---- */
 const toast=m=>{let e=document.getElementById('toast2');if(!e){e=document.createElement('div');e.id='toast2';e.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:99;background:#222;color:#fff;border:1px solid #555;border-radius:10px;padding:12px;font-size:14px;text-align:center;display:none';document.body.appendChild(e)}e.textContent=m;e.style.display=m?'block':'none'};
 /* El PDF convertido se usa siempre como fondo (se ve igual que el PPT). Para los tramos de cada hoja se usa la lectura del PDF y, si en esa hoja difiere de la del PPT, la que detecte más tramos (ambas comparten coordenadas), para reparar lo que una de las dos lecturas haya perdido */
-function mezcla(G1,PD){const av=[],SL=PD.SL.map((sl,i)=>{const kp=tramos(sl).map(t=>t.k),kg=tramos(G1[i]).map(t=>t.k),sp=new Set(kp),sg=new Set(kg);if(kp.length==kg.length&&kp.every(k=>sg.has(k)))return sl;if(kg.length>kp.length){av.push('hoja '+(i+1)+' con tramos del PPT');return{...G1[i],pg:sl.pg}}av.push('hoja '+(i+1)+' con tramos del PDF');return sl});return{SL,av}}
+function mezcla(G1,PD){const av=[],nb=new Set(),SL=PD.SL.map((sl,i)=>{const kp=tramos(sl).map(t=>t.k),kg=tramos(G1[i]).map(t=>t.k),sp=new Set(kp),sg=new Set(kg);if(kp.length==kg.length&&kp.every(k=>sg.has(k)))return sl;if(kg.length>kp.length||kg.some(k=>!sp.has(k))){av.push(i+1);nb.add(i);return{...G1[i],pg:sl.pg}}return sl});return{SL,av,nb}}
 async function convPpt(file,ab,r){let ok='';try{ok=localStorage.getItem('suc_conv')||''}catch(e){}
 if(ok=='0'||file.size>25*1048576)return null;
 if(ok!='1'){if(!confirm('Aceptar: convertir y recordar la elección.\nCancelar: usar el .ppt sin enviarlo y no volver a preguntar.')){try{localStorage.setItem('suc_conv','0')}catch(e){}return null}try{localStorage.setItem('suc_conv','1')}catch(e){}}
@@ -142,9 +142,9 @@ if(!rs)throw new Error((loc?'pasarela: solo existe en la web desplegada; ':'')+m
 const pab=await rs.arrayBuffer();if(!esPdfAb(pab))throw new Error('la respuesta no es un PDF');
 toast('Leyendo el PDF…');const PD=await formasPdf(pab),G1=formas(ab),R2=infoT(PD.T),A=new Set(r.arq.map(x=>x.id)),B=new Set(R2.arq.map(x=>x.id));
 if(A.size!=B.size||[...A].some(x=>!B.has(x)))throw new Error('no coinciden los registros');if(PD.SL.length!=G1.length)throw new Error('no coinciden las hojas');
-const MZ=mezcla(G1,PD);toast('');if(MZ.av.length){toast('PDF de fondo + lectura del PPT para reparar: '+MZ.av.join(', '));setTimeout(()=>toast(''),5000)}
-return{PD:{...PD,SL:MZ.SL},pdf:new Blob([pab],{type:'application/pdf'})}}catch(e){console.warn('conversión',e);toast('');alert('No se pudo convertir a PDF automáticamente ('+(e&&e.message||e)+'). Se generará un PDF dibujado desde el PPT.');return null}}
-async function guardaBg(s,PD){BG[s.id]=[];for(let i=0;i<PD.BG.length;i++){await put('c',{id:'bg_'+s.id+'_'+i,b:PD.BG[i]});BG[s.id][i]=await b2u(PD.BG[i])}}
+const MZ=mezcla(G1,PD);toast('');if(MZ.nb.size){toast('La conversión falló en la hoja '+[...MZ.nb].map(i=>i+1).join(', ')+': reparada, se dibuja desde el PPT');setTimeout(()=>toast(''),6000)}
+return{PD:{...PD,SL:MZ.SL,BG:PD.BG.map((b,i)=>MZ.nb.has(i)?null:b)},pdf:new Blob([pab],{type:'application/pdf'})}}catch(e){console.warn('conversión',e);toast('');alert('No se pudo convertir a PDF automáticamente ('+(e&&e.message||e)+'). Se generará un PDF dibujado desde el PPT.');return null}}
+async function guardaBg(s,PD){BG[s.id]=[];for(let i=0;i<PD.BG.length;i++){if(PD.BG[i]){await put('c',{id:'bg_'+s.id+'_'+i,b:PD.BG[i]});BG[s.id][i]=await b2u(PD.BG[i])}else{await del('c','bg_'+s.id+'_'+i);BG[s.id][i]=null}}}
 async function cargaBg(s){if(BG[s.id])return;const L=[];for(let i=0;i<(s.g||[]).length;i++){const c=await get('c','bg_'+s.id+'_'+i);L[i]=c?await b2u(c.b):null}BG[s.id]=L}
 /* ---- plano rellenado: SVG por hoja y PDF ---- */
 const TL=['A','B','✖','—'];
