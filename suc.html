@@ -308,12 +308,18 @@ let SU=[],AR=[],S={v:'home'},DIR=null,PERM=false,FIL='t',URLS=[],NT,NEEDSYNC=tru
 const FS=!!window.showDirectoryPicker;
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 async function dirOK(ask){if(!DIR){PERM=false;drawFs();return false}try{let p=await DIR.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await DIR.requestPermission({mode:'readwrite'});PERM=p==='granted'}catch(e){PERM=false}if(!PERM)NEEDSYNC=true;drawFs();return PERM}
-function fsFail(e){console.warn('carpeta',e);FSERR=(e&&e.name||'Error')+(e&&e.message?': '+e.message:'');if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError')){PERM=false;NEEDSYNC=true}drawFs()}
+function fsFail(e){DC.clear();console.warn('carpeta',e);FSERR=(e&&e.name||'Error')+(e&&e.message?': '+e.message:'');if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError')){PERM=false;NEEDSYNC=true}drawFs()}
 /* la carpeta elegida puede haberse borrado o renombrado desde fuera: se comprueba antes de guardar y al volver a la app */
+/* ---- acelerar la sincronización: lo ya copiado a la carpeta no se vuelve a escribir ---- */
+let SM=null,SMT=0,FULL=false,LK=0;const DC=new Map();
+async function smLoad(){if(SM)return SM;let c=null;try{c=await get('c','syncmap')}catch(e){}SM=(c&&DIR&&c.dir===DIR.name&&c.m)||{};return SM}
+function smSave(){clearTimeout(SMT);SMT=setTimeout(()=>{put('c',{id:'syncmap',dir:DIR&&DIR.name,m:SM||{}}).catch(()=>{})},1500)}
+const hh=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
+async function chkRapido(){if(Date.now()-LK<8000)return !GONE;LK=Date.now();return chkRoot()}
 async function chkRoot(){if(!DIR||!PERM)return true;try{await DIR.values().next();GONE=false}catch(e){if(e&&e.name=='NotFoundError')GONE=true}drawFs();return !GONE}
-addEventListener('focus',()=>{chkRoot()});
+addEventListener('focus',()=>{DC.clear();LK=0;chkRoot()});
 /* todas las operaciones sobre la carpeta van en cola, de una en una */
-function fsq(f,ms=30000){if(!PERM)return Promise.resolve(false);const p=FQ.then(async()=>{if(!await chkRoot())return false;try{await Promise.race([f(),new Promise((_,j)=>setTimeout(()=>j(new Error('tiempo agotado')),ms))]);FSERR='';SY=hora();drawFs();return true}catch(e){fsFail(e);return false}});FQ=p;return p}
+function fsq(f,ms=30000){if(!PERM)return Promise.resolve(false);const p=FQ.then(async()=>{if(!await chkRapido())return false;try{await Promise.race([f(),new Promise((_,j)=>setTimeout(()=>j(new Error('tiempo agotado')),ms))]);FSERR='';SY=hora();drawFs();return true}catch(e){fsFail(e);return false}});FQ=p;return p}
 function drawFs(){const b=$('#fsb');if(!b)return;let c='no',t;
  if(!FS)t='Este navegador no deja crear carpetas: los datos solo están dentro del navegador. Usa Chrome. (Toca para más info)';
  else if(!DIR)t='Toca aquí y elige la carpeta donde se guardarán las SUC';
@@ -324,22 +330,23 @@ function drawFs(){const b=$('#fsb');if(!b)return;let c='no',t;
  b.className=c;b.textContent=t}
 async function bannerFs(){
  if(!FS)return alert('Este navegador no permite que una página web cree carpetas, así que todo se guarda solo dentro del navegador. Abre la app en Chrome.');
- if(GONE)return nuevaCarpeta();if(PERM)return syncAll();await carpeta()}
-async function nuevaCarpeta(){try{const d=await showDirectoryPicker({mode:'readwrite',startIn:'documents'});DIR=d;await put('c',{id:'dir',h:d});PERM=true;GONE=false;FSERR='';SY='';await syncAll()}
+ if(GONE)return nuevaCarpeta();if(PERM)return syncAll(!!(SY&&!NEEDSYNC&&!SYNC&&confirm('Todo está al día. ¿Revisar de nuevo toda la carpeta del móvil? Tarda más.')));await carpeta()}
+async function nuevaCarpeta(){try{const d=await showDirectoryPicker({mode:'readwrite',startIn:'documents'});DIR=d;await put('c',{id:'dir',h:d});DC.clear();SM={};smSave();PERM=true;GONE=false;FSERR='';SY='';await syncAll(true)}
  catch(e){if(e.name!=='AbortError')alert('No se pudo usar esa carpeta ('+(e.message||e.name)+'). Crea una carpeta nueva, por ejemplo «SUC», y elígela.')}
  drawFs();draw()}
 async function carpeta(){if(DIR&&!PERM){if(await dirOK(true))await syncAll();draw()}else await nuevaCarpeta()}
 const cambiarBtn=()=>FS?`<p><button onclick=nuevaCarpeta()>${DIR?'Cambiar carpeta':'Elegir carpeta'}</button></p>`:'';
 /* si el permiso caducó, el primer toque en cualquier sitio lo pide de nuevo y sincroniza */
 document.addEventListener('click',async e=>{if(e.target.closest&&e.target.closest('#fsb'))return;if(DIR&&!PERM&&!ASKED){ASKED=true;if(await dirOK(true))syncAll()}},true);
-async function dirS(s){return DIR.getDirectoryHandle(safe(s.code||s.id),{create:true})}
+const sPath=s=>safe(s.code||s.id);
+async function dirS(s){const k=sPath(s);if(DC.has(k))return DC.get(k);const h=await DIR.getDirectoryHandle(k,{create:true});DC.set(k,h);return h}
 const rnom=a=>safe(a.fd||a.n).slice(0,Math.max(8,70-String(a.pid).length))+(a.noid?'_':'_ID_')+a.pid,isCR=a=>/^CR\b/i.test(a.n);
-async function dirA(a){const f=await(await dirS(SU.find(x=>x.id==a.s))).getDirectoryHandle('FOTOS',{create:true});return f.getDirectoryHandle(rnom(a),{create:true})}
-async function dirP(s){return(await dirS(s)).getDirectoryHandle('PARTES CR',{create:true})}
+async function dirA(a){const s=SU.find(x=>x.id==a.s),k=sPath(s)+'/FOTOS/'+rnom(a);if(DC.has(k))return DC.get(k);const f=await(await dirS(s)).getDirectoryHandle('FOTOS',{create:true}),h=await f.getDirectoryHandle(rnom(a),{create:true});DC.set(k,h);return h}
+async function dirP(s){const k=sPath(s)+'/PARTES CR';if(DC.has(k))return DC.get(k);const h=await(await dirS(s)).getDirectoryHandle('PARTES CR',{create:true});DC.set(k,h);return h}
 async function wr(d,n,b){const h=await d.getFileHandle(n,{create:true}),w=await h.createWritable();await w.write(b);await w.close()}
-const syncF=f=>fsq(async()=>{const a=AR.find(x=>x.id==f.a);if(a)await wr(await dirA(a),f.fn,f.b)});
+const syncF=f=>fsq(async()=>{const a=AR.find(x=>x.id==f.a);if(!a)return;await smLoad();const k='f:'+f.id,v=sPath(SU.find(x=>x.id==a.s))+'/'+rnom(a)+'/'+f.fn+':'+f.b.size;if(!FULL&&SM[k]===v)return;await wr(await dirA(a),f.fn,f.b);SM[k]=v;smSave()});
 const esq=s=>fsq(async()=>{const d=await dirS(s);await d.getDirectoryHandle('FOTOS',{create:true});if(AR.some(a=>a.s==s.id&&isCR(a)))await d.getDirectoryHandle('PARTES CR',{create:true})});
-async function syncAll(){if(!PERM)return;SYNC=true;drawFs();const F=await all('f');for(const s of SU){esq(s);const p=await get('c','pdf_'+s.id);if(p)fsq(async()=>wr(await dirS(s),p.nm,p.b))}for(const a of AR){const pt=await get('c','parte_'+a.id);if(pt)fsq(async()=>wr(await dirP(sOf(a.s)),crNom(a),pt.b))}for(const f of F)syncF(f);await FQ;SYNC=false;NEEDSYNC=false;drawFs()}
+async function syncAll(full){if(!PERM)return;SYNC=true;FULL=full===true;drawFs();await smLoad();const F=await all('f');for(const s of SU){esq(s);const p=await get('c','pdf_'+s.id);if(p)fsq(async()=>{const k='pdf:'+s.id,v=sPath(s)+'/'+p.nm+':'+p.b.size;if(!FULL&&SM[k]===v)return;await wr(await dirS(s),p.nm,p.b);SM[k]=v;smSave()})}for(const a of AR){const pt=await get('c','parte_'+a.id);if(pt)fsq(async()=>{const k='pt:'+a.id,v=sPath(sOf(a.s))+'/'+crNom(a)+':'+pt.b.size;if(!FULL&&SM[k]===v)return;await wr(await dirP(sOf(a.s)),crNom(a),pt.b);SM[k]=v;smSave()})}for(const f of F)syncF(f);await FQ;FULL=false;SYNC=false;NEEDSYNC=false;drawFs()}
 /* ---- datos ---- */
 async function migra(){for(const f of await all('f')){const a=AR.find(x=>x.id==f.a);if(!a)continue;const p=rnom(a);if(f.fn.startsWith(p+'_0')||f.fn.startsWith(p+'_1'))continue;const m=/(_\d+\.jpg)$/.exec(f.fn);if(!m)continue;f.fn=p+m[1];await put('f',f)}}
 async function carga(){SU=await all('s');for(const s of SU){let ch=false;if(!TL.includes(s.def)){s.def='B';ch=true}for(const k in s.tr||{})if(!TL.includes(s.tr[k])&&s.tr[k]!='D'){s.tr[k]=s.def;ch=true}if(ch)await put('s',s)}AR=await all('a');await migra();{const RX=/^HOJA\s*\d+\s*\/\s*\d+\s*(HACIA|DESDE)\s+/i,FF=await all('f');for(const a of AR)if(RX.test(a.n||'')){if(!a.fd&&FF.some(f=>f.a==a.id))a.fd=a.n;a.n=a.n.replace(RX,'').trim();await put('a',a)}}for(const a of AR)if((a.tg||[]).includes('Ocupación en urb.')){a.tg=a.tg.flatMap(t=>t=='Ocupación en urb.'?['Ocupación','Dentro de urb.']:[t]);await put('a',a)}for(const a of AR)if((a.tg||[]).includes('Registro en aparcamiento')){a.tg=[...new Set(a.tg.map(t=>t=='Registro en aparcamiento'?'Aparcamiento':t))];await put('a',a)}for(const a of AR){const o=(a.tg||[]).find(t=>ORI.includes(t));if(o){a.tg=a.tg.filter(t=>!ORI.includes(t));if(!a.or)a.or=o;await put('a',a)}}const c=await get('c','dir');if(c&&FS){DIR=c.h;await dirOK(false)}}
@@ -539,7 +546,7 @@ tx('Texto1',lab(a));tx('Texto2',(sOf(a.s)||{}).prov);tx('Texto3',v.pob);tx('Text
 const ck=(n,on)=>{const c=f.getCheckBox(CBX(n));on?c.check():c.uncheck()};Object.entries(CR_UBI).forEach(([k,n])=>ck(n,k==v.ubi));Object.entries(CR_SN).forEach(([k,[si,no]])=>{ck(si,v[k]=='SI');ck(no,v[k]=='NO')});
 f.updateFieldAppearances(await doc.embedFont(PL.StandardFonts.Helvetica));f.flatten();return doc.save()}
 async function crGen(id){const a=AR.find(x=>x.id==id);if(GENC)return;if(crFalta(a))return alert('Faltan datos del parte: rellena todos los campos.');GENC=true;draw();
-try{if(!window.PDFLib)await js(LIB);const b=new Blob([await crRellena(PDFLib,await crPlantilla(),a)],{type:'application/pdf'});await put('c',{id:'parte_'+a.id,b});a.parte=crSig(a);await put('a',a);const s=sOf(a.s);if(PERM)fsq(async()=>wr(await dirP(s),crNom(a),b))}catch(e){alert('No se pudo generar el parte: '+(e.message||e))}GENC=false;draw()}
+try{if(!window.PDFLib)await js(LIB);const b=new Blob([await crRellena(PDFLib,await crPlantilla(),a)],{type:'application/pdf'});await put('c',{id:'parte_'+a.id,b});await smLoad();delete SM['pt:'+a.id];smSave();a.parte=crSig(a);await put('a',a);const s=sOf(a.s);if(PERM)fsq(async()=>wr(await dirP(s),crNom(a),b))}catch(e){alert('No se pudo generar el parte: '+(e.message||e))}GENC=false;draw()}
 async function crVer(id){const a=AR.find(x=>x.id==id),c=await get('c','parte_'+id);if(!c)return;await compartir(c.b,crNom(a))}
 /* ---- plano PDF ---- */
 let GEN=false,NT2;
@@ -558,7 +565,7 @@ const plano=(s,TR)=>{const ST0=new Set(puentes(s).flatMap(p=>p.st));return`<h3>D
 ${TR.map(t=>{const st=ST0.has(t.k),d=TMd(s,t.k);return`<div class=k style="padding:6px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${X(t.n)}</span><button ${st?'disabled':''} onclick="cyc('${s.id}','${t.k}',${t.ar?1:0})">${st?'✖':(x=>x=='—'?'Sin letra':x)(lt0(s,t.k,t.ar))}</button></div>`+(st?'<small>Tachada: llega a un registro que no existe</small>':`<div class=row style="margin:6px 0 0"><input class=i style="flex:1;margin:0" placeholder="Tubos (ej. 2x110)" value="${X(d.tu)}" oninput="setTM('${s.id}','${t.k}','tu',this.value)"><input class=i style="flex:1;margin:0" inputmode=decimal placeholder="Metros" value="${X(d.me)}" oninput="setTM('${s.id}','${t.k}','me',this.value)"></div>`)+'</div>'}).join('')}
 <button class="on w" onclick="pdfGen('${s.id}')" ${GEN?'disabled':''}>${GEN?'Generando…':'Generar PDF'}</button><button class=w onclick="sucComp('${s.id}')" ${ZG?'disabled':''}>${ZG?'Preparando…':'Compartir SUC'}</button>`};
 async function pdfGen(id){if(GEN)return;const s=sOf(id),fo=0;GEN=true;draw();try{const AM={};AR.filter(a=>a.s==id).forEach(a=>AM[a.pid]=a);const J=[];for(const sl of await geo(s))J.push(await jpg(svgPag(s,sl,AM)));if(!J.length)throw new Error('no he podido leer las hojas del .ppt');
-const b=mkPdf(J),nm=safe(s.etq||s.code)+'.pdf';await put('c',{id:'pdf_'+s.id,b,nm});if(PERM)fsq(async()=>wr(await dirS(s),nm,b));s.pdf=nm;await put('s',s)}catch(e){alert('PDF: '+e.message)}GEN=false;draw()}
+const b=mkPdf(J),nm=safe(s.etq||s.code)+'.pdf';await put('c',{id:'pdf_'+s.id,b,nm});await smLoad();delete SM['pdf:'+s.id];smSave();if(PERM)fsq(async()=>wr(await dirS(s),nm,b));s.pdf=nm;await put('s',s)}catch(e){alert('PDF: '+e.message)}GEN=false;draw()}
 /* compartir: abre el menú de compartir del móvil con el PDF; si el navegador no puede, lo descarga */
 async function compartir(b,nm,ty){const f=new File([b],nm,{type:ty||'application/pdf'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nm});return}}catch(e){if(e&&e.name=='AbortError')return}const u=document.createElement('a');u.href=URL.createObjectURL(b);u.download=nm;document.body.appendChild(u);u.click();setTimeout(()=>{u.remove();URL.revokeObjectURL(u.href)},5000)}
 /* Compartir SUC (como Trasmisiones): crea el ZIP de la carpeta de la SUC (PDF, FOTOS/<registro>/ y PARTES CR/), lo guarda en la carpeta y saca una barra con «Compartir» (el toque en ese botón abre el menú de compartir del móvil) */
