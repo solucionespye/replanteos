@@ -198,7 +198,7 @@ const bbx=t=>{let m=/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="(-?[\d.]+)"/.exe
  m=/<ellipse cx="(-?[\d.]+)" cy="(-?[\d.]+)" rx="(-?[\d.]+)" ry="(-?[\d.]+)"/.exec(t);if(m)return{x:+m[1]-m[3],y:+m[2]-m[4],w:2*m[3],h:2*m[4]};
  m=/<path d="([^"]+)"/.exec(t);if(m){const n=m[1].match(/-?\d+(?:\.\d+)?/g).map(Number),X=n.filter((_,i)=>i%2==0),Y=n.filter((_,i)=>i%2==1),x=Math.min(...X),y=Math.min(...Y);return{x,y,w:Math.max(...X)-x,h:Math.max(...Y)-y}}
  m=/<text x="(-?[\d.]+)" y="(-?[\d.]+)" font-size="([\d.]+)"[^>]*?text-anchor="(\w+)"[^>]*>([^<]*)</.exec(t);if(m){const f=+m[3],w=m[5].length*f*.6,x=+m[1]-(m[4]=='middle'?w/2:m[4]=='end'?w:0);return{x,y:+m[2]-f*.8,w,h:f}}return null};
-const tp=(key,str)=>{const m=MV[key];let b=bbx(str);if(b){if(m)b={...b,x:b.x+m[0],y:b.y+m[1]};MVR.push({key,...b,ar:Math.abs(b.w*b.h)})}return top.push(m?`<g transform="translate(${m[0]} ${m[1]})">${str}</g>`:str)};
+const tp=(key,str,bb)=>{const m=MV[key];let b=bb||bbx(str);if(b){if(m)b={...b,x:b.x+m[0],y:b.y+m[1]};MVR.push({key,...b,ar:Math.abs(b.w*b.h)})}return top.push(m?`<g transform="translate(${m[0]} ${m[1]})">${str}</g>`:str)};
 /* registro con círculo (CTO / empalme) no viable: círculo tachado + «NO VIABLE PARA …»; y el registro alternativo, con círculo discontinuo azul + «ALTERNATIVA PARA …» */
 const ELm=elems(sl),EA=new Map();for(const q of Object.values(AM))if(q&&q.nv&&q.alt)EA.set(q.alt,q);
 const tpEl=n=>/^CTO/i.test(n||'')?'CTO':/^círculo/i.test(n||'')?'CTO O EMPALME':'EMPALME',ellOf=b=>sl.sh.find(e=>e.t==3&&(e.x+e.w/2>=172||e.y+e.h/2<=legY(sl))&&e.x+e.w/2>=b.x&&e.x+e.w/2<=b.x+b.w&&e.y+e.h/2>=b.y&&e.y+e.h/2<=b.y+b.h&&e.w>=b.w*.6&&e.h>=b.h*.6);
@@ -275,7 +275,7 @@ for(const q of LB)if(q.dot)occ.push({x:q.b.x+q.b.w-6,y:q.b.y-6,w:12,h:12});
 {const LGo=colocaEtiquetas(LB,occ,seg);for(const l of LGo)tl([l.t],l.x,l.y,7.5,true,l.f,l.a);svgPag.last=LGo.rects;svgPag.mvr=MVR;{const ms=MSEL&&MVR.find(q=>q.key==MSEL);if(ms)top.push(`<rect x="${r1(ms.x-2)}" y="${r1(ms.y-2)}" width="${r1(ms.w+4)}" height="${r1(ms.h+4)}" fill="none" stroke="#e0198a" stroke-width=".8" stroke-dasharray="2 1.5"/>`)}const hs=LSEL&&LGo.rects.find(q=>q.id==LSEL);if(hs)top.push(`<rect x="${r1(hs.x-2)}" y="${r1(hs.y-2)}" width="${r1(hs.w+4)}" height="${r1(hs.h+4)}" fill="none" stroke="#e0198a" stroke-width=".8" stroke-dasharray="2 1.5"/>`)}
 {const US=UB.filter(u=>ubUsed.has(u.id));if(US.length){const z=7,rows=US.map(u=>(u.n||'Urbanización / comunidad')+(u.c?' · '+u.c:'')+(u.co?' · '+u.co:'')),W=Math.max(...rows.map(t=>t.length))*z*.62+18,H=rows.length*11+2;let best=null;
 for(let y=530-H;y>=100&&!best;y-=8)for(let x=176;x+W<=956&&!best;x+=8)if(!penR({x,y,w:W,h:H},occ,seg))best={x,y};best=best||{x:176,y:530-H};
-US.forEach((u,i)=>{const cy=best.y+6+i*11;top.push(`<circle cx="${r1(best.x+5)}" cy="${r1(cy)}" r="4.5" fill="${u.col}"/>`);tl([rows[i]],best.x+14,cy,z,true,'#000','start')})}}
+US.forEach((u,i)=>{const cy=best.y+6+i*11,tw1=rows[i].length*z*.62;tp('ubl:'+u.id,`<circle cx="${r1(best.x+5)}" cy="${r1(cy)}" r="4.5" fill="${u.col}"/><text x="${r1(best.x+14)}" y="${r1(cy+2.5)}" font-size="${z}" font-weight="bold" text-anchor="start" fill="#000">${e(rows[i])}</text>`,{x:best.x,y:cy-5.5,w:tw1+14,h:11})})}}
 o.push(...top);
 if(!bgi)tl(HL.length?HL:[s.ct,s.code,'MIGA '+s.miga],421.5,38,13.5,false);
 /* bloque azul (nombre, fecha, código): se coloca en la zona más limpia de la hoja, lo más cerca posible de arriba al centro */
