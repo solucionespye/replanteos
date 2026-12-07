@@ -119,5 +119,22 @@
     "api/ppt2pdf.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/supabase/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/(.*)\\.sql",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/(.*)\\.ts",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
 }
