@@ -1221,7 +1221,7 @@ setTimeout(window.hideIntro, 15000);
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js" integrity="sha384-faMlYZUtkJj+Sh6Bmu/L0GzPcraRWN6CW+9RH3GUrK/Z0WS9tgaNNt0tHiLxsbdb" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -1353,7 +1353,7 @@ setTimeout(window.hideIntro, 15000);
   }
   function abrirFotos(o){
     const ruta = rutaFotos(o);
-    window.open(urlCarpeta(ruta), '_blank');
+    window.open(urlCarpeta(ruta), '_blank', 'noopener');
     if(ruta.includes('/')) avisoPoblacion(ruta.split('/')[0]);
   }
 
@@ -2746,7 +2746,7 @@ setTimeout(window.hideIntro, 15000);
       });
       popupDiv.querySelector('[data-action="maps"]').addEventListener('click', () => {
         const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(obra.lat + ',' + obra.lon)}`;
-        window.open(mapsUrl, '_blank');
+        window.open(mapsUrl, '_blank', 'noopener');
       });
 
       popupDiv.querySelector('[data-action="fotos"]')?.addEventListener('click', () => abrirFotos(obra));
@@ -2852,7 +2852,7 @@ setTimeout(window.hideIntro, 15000);
       e.stopPropagation();
       const o = get(btn), a = btn.dataset.action; if(!o) return;
       if(a === 'ver') centrarObraEnMapa(o);
-      else if(a === 'maps' && conCoords(o)) window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.lat+','+o.lon)}`, '_blank');
+      else if(a === 'maps' && conCoords(o)) window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.lat+','+o.lon)}`, '_blank', 'noopener');
       else if(a === 'share') compartirObra(o);
       else if(a === 'fotos') abrirFotos(o);
       else if(a === 'editar') openModal(conCoords(o) ? L.latLng(o.lat,o.lon) : null, o);
@@ -3161,7 +3161,7 @@ setTimeout(window.hideIntro, 15000);
       const o = get(btn), a = btn.dataset.action; if(!o) return;
       const ok = Number.isFinite(Number(o.lat)) && Number.isFinite(Number(o.lon));
       if(a === 'ver') focusObra(o);
-      else if(a === 'maps' && ok) window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.lat+','+o.lon)}`, '_blank');
+      else if(a === 'maps' && ok) window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.lat+','+o.lon)}`, '_blank', 'noopener');
       else if(a === 'share') compartirObra(o);
       else if(a === 'fotos') abrirFotos(o);
       else if(a === 'editar') openModal(ok ? L.latLng(o.lat,o.lon) : null, o);
@@ -3572,6 +3572,12 @@ setTimeout(window.hideIntro, 15000);
   }
 
   // ---------- GESTIÓN DE USUARIOS (Edge Function segura) ----------
+  // Contraseña temporal aleatoria sin caracteres que se confundan (0/O, 1/l/I)
+  function genPassTemporal(){
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', n = 10, r = new Uint32Array(n);
+    crypto.getRandomValues(r);
+    return Array.from(r, x => abc[x % abc.length]).join('');
+  }
   async function callAdminUsers(body){
     if(!canManageUsers()) throw new Error('Solo el Superadmin puede gestionar usuarios.');
     if(['activate','deactivate','delete'].includes(body?.action) && body?.id === currentUser?.id){
@@ -3767,7 +3773,7 @@ setTimeout(window.hideIntro, 15000);
       const art = btn.closest('.ob'), o = obras.find(x => String(x.id) === art.dataset.id), a = btn.dataset.action; if(!o) return;
       const ok = Number.isFinite(Number(o.lat)) && Number.isFinite(Number(o.lon));
       if(a === 'ver') focusObra(o);
-      else if(a === 'maps' && ok) window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.lat+','+o.lon)}`, '_blank');
+      else if(a === 'maps' && ok) window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.lat+','+o.lon)}`, '_blank', 'noopener');
       else if(a === 'share') compartirObra(o);
       else if(a === 'fotos') abrirFotos(o);
       else if(a === 'editar') openModal(ok ? L.latLng(o.lat,o.lon) : null, o);
@@ -4399,12 +4405,21 @@ setTimeout(window.hideIntro, 15000);
         <p style="color:inherit"><span class="role-badge">${rolTxt[u.rol]||escapeHtml(u.rol||'—')}</span> <span class="active-badge ${u.activo?'yes':'no'}">${u.activo?'Activo':'Inactivo'}</span> · <span data-online-cell="${escapeHtml(u.id)}">${onlineBadge(u.id)}</span> · ${conteos[u.id]||0} conexiones</p>
         <div class="acc"><b>Acceso:</b> ${u.rol==='superadmin'||!u.provincias.length ? 'todas las provincias' : u.provincias.map(escapeHtml).join(', ')}</div>
         <div class="acc"><b>Módulos:</b> ${(u.rol==='superadmin' ? ['Dietas','Trasmisiones','Suc','AutoMacro','Croquis','Planillas'] : [accesoDietasDe(u) && 'Dietas', accesoTrasmisionesDe(u) && 'Trasmisiones', accesoSucDe(u) && 'Suc', accesoAutomacroDe(u) && 'AutoMacro', accesoCroquisDe(u) && 'Croquis', accesoPlanillasDe(u) && 'Planillas'].filter(Boolean)).join(', ') || 'ninguno'}</div>
-        <footer>${u.id === currentUser?.id ? '<button data-user-action="edit">Modificar</button>' : `<button data-user-action="edit">Modificar</button><button data-user-action="toggle">${u.activo?'Desactivar':'Activar'}</button><button data-user-action="delete" class="danger">Eliminar</button>`}</footer></article>`).join('')}</div>`;
+        <footer>${u.id === currentUser?.id ? '<button data-user-action="edit">Modificar</button>' : `<button data-user-action="edit">Modificar</button><button data-user-action="reset">Nueva contraseña</button><button data-user-action="toggle">${u.activo?'Desactivar':'Activar'}</button><button data-user-action="delete" class="danger">Eliminar</button>`}</footer></article>`).join('')}</div>`;
       wrap.querySelectorAll('[data-user-action]').forEach(btn => btn.addEventListener('click', async () => {
         const id = btn.closest('.ucard').dataset.userId, u = usersCache.find(x => x.id === id); if(!u) return;
         const a = btn.dataset.userAction;
         try{
           if(a === 'edit'){ openUserModal(u); return; }
+          if(a === 'reset'){
+            const pw = prompt(`Contraseña temporal para ${u.nombre||u.email} (mínimo 8 caracteres).\nPuedes cambiarla o dejar la propuesta. Al entrar, el usuario tendrá que elegir una nueva.`, genPassTemporal());
+            if(pw === null) return;
+            if(pw.length < 8){ alert('La contraseña temporal debe tener al menos 8 caracteres.'); return; }
+            await callAdminUsers({action:'reset_password', id, password: pw});
+            try{ await navigator.clipboard.writeText(pw); }catch(_){}
+            alert(`Contraseña restablecida.\n\nUsuario: ${u.email}\nContraseña temporal: ${pw}\n\nPásasela al usuario. Al entrar tendrá que cambiarla.`);
+            return;
+          }
           if(a === 'toggle') await callAdminUsers({action: u.activo ? 'deactivate' : 'activate', id});
           if(a === 'delete'){ if(!confirm(`¿Eliminar definitivamente a ${u.nombre||u.email}?`)) return; await callAdminUsers({action:'delete', id}); }
           await loadUsers();

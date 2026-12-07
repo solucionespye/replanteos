@@ -75,7 +75,7 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none!im
 <p style="font-size:.8rem;color:var(--mut)">Los km son una estimación: distancia en línea recta desde Málaga × factor. Si una población queda cerca de 40 km, escribe los km reales de tu navegador. Si la población no está en la lista, la app la busca en internet (OpenStreetMap) y estima los km; revísalos siempre. Almería y Melilla no usan km: son 40 € sin desayuno o 50 € con desayuno, y los viernes no cuentan.</p>
 </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js" integrity="sha384-faMlYZUtkJj+Sh6Bmu/L0GzPcraRWN6CW+9RH3GUrK/Z0WS9tgaNNt0tHiLxsbdb" crossorigin="anonymous"></script>
 <script>
 var SUPABASE_URL="https://gztythqclorsgpopjciz.supabase.co";
 var SUPABASE_ANON_KEY="sb_publishable_3jNJJg_1a5BkXcmt5_Ag1A_SQtst86z";
@@ -267,9 +267,9 @@ function render(){
   +'<div style="margin-bottom:8px"><b>'+c+'</b> dieta'+(c===1?"":"s")+' = <b>'+eur(tot(k))+'</b></div>'+extraHtml(k,tot(k))+'<a class="btn" href="'+mailHref(k)+'">✉ Enviar datos del mes por correo</a>'+'<button class="ghost" style="margin:0 0 10px;width:100%;padding:8px" onclick="shareMonth(\''+k+'\')">Compartir o copiar el resumen</button>';
   var XL=(S.extra||[]).filter(function(x){return x.m===k}).sort(function(a,b){return a.d<b.d?1:-1});
   H+='<details'+(OPEN[k]?' open':'')+' data-k="'+k+'"><summary>Ver fechas ('+(by[k].length+XL.length)+')</summary>';
-  XL.forEach(function(x){H+='<div class="item"><div>'+x.d.split("-").reverse().join("/")+' · '+esc(x.a)+'<small>'+eur(x.p)+' · no cobrada</small></div><button class="ghost" onclick="removeExtra('+x.id+')" aria-label="Borrar">✕</button></div>'});
+  XL.forEach(function(x){H+='<div class="item"><div>'+esc(x.d.split("-").reverse().join("/"))+' · '+esc(x.a)+'<small>'+eur(x.p)+' · no cobrada</small></div><button class="ghost" onclick="removeExtra('+Number(x.id)+')" aria-label="Borrar">✕</button></div>'});
   by[k].sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(r){
-   H+='<div class="item"><div>'+r.d.split("-").reverse().join("/")+' · '+esc(r.t)+'<small>'+r.km+' km · '+(r.dieta&&!esViernes(r.d)?(r.imp!=null?eur(Number(r.imp))+(r.des?" · con desayuno":" · sin desayuno"):"con dieta"):(esViernes(r.d)?"viernes: sin dieta":"sin dieta"))+'</small></div><button class="ghost" onclick="remove('+r.id+')" aria-label="Borrar">✕</button></div>'});
+   H+='<div class="item"><div>'+esc(r.d.split("-").reverse().join("/"))+' · '+esc(r.t)+'<small>'+(Number(r.km)||0)+' km · '+(r.dieta&&!esViernes(r.d)?(r.imp!=null?eur(Number(r.imp))+(r.des?" · con desayuno":" · sin desayuno"):"con dieta"):(esViernes(r.d)?"viernes: sin dieta":"sin dieta"))+'</small></div><button class="ghost" onclick="remove('+r.id+')" aria-label="Borrar">✕</button></div>'});
   H+='</details>';
   if(hay&&paid)H+='<div style="margin-top:8px"><button class="ghost" onclick="undo(\''+k+'\')">Marcar como no cobrado</button></div>';
   H+='</div>'});
