@@ -377,7 +377,7 @@ async function compartirZip(zf,P){let err='';
  try{const fl=(P||[]).map(([n,d])=>new File([d],n.split('/').slice(1).join('_')||n,{type:MT[n.split('.').pop().toLowerCase()]||'application/octet-stream'}));
   if(fl.length&&navigator.canShare&&navigator.canShare({files:fl})){await navigator.share({files:fl,title:zf.name.replace(/\.zip$/i,'')});return true}}catch(e){if(e&&e.name=='AbortError')return true;err=(e&&e.name)+': '+(e&&e.message)}
  return err||'este navegador no permite compartir ZIP'}
-const aviso0=(r,f)=>`<div style="width:100%;text-align:center">No se puede abrir el menú de compartir (${X(r)}). El ZIP ya está en la carpeta del móvil: ábrelo desde «Archivos» y compártelo desde ahí, o pulsa Descargar.</div><button class="on" onclick="${f}">Descargar ZIP</button>`;
+const aviso0=(r,f)=>`<div style="width:100%;text-align:center">No se puede abrir el menú de compartir. El ZIP ya está en la carpeta del móvil: ábrelo desde «Archivos» y compártelo desde ahí, o pulsa Descargar.</div><button class="on" onclick="${f}">Descargar ZIP</button>`;
 async function compZ(){const r=await compartirZip(LAST,LASTP);if(r!==true)$('#out').innerHTML=aviso0(r,"save(LAST,LAST.name)")+`<button onclick="$('#out').innerHTML=''">Cerrar</button>`}
 function entregar(b,n,gd){LAST=new File([b],n,{type:'application/zip'});$('#out').innerHTML=`<div style="width:100%;text-align:center">${X(n)} listo${gd?' · guardado en la carpeta':''}</div><button class=p onclick="compZ()">Compartir</button><button onclick="$('#out').innerHTML=''">Cerrar</button>`}
 
