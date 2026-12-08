@@ -144,7 +144,7 @@ const pab=await rs.arrayBuffer();if(!esPdfAb(pab))throw new Error('la respuesta 
 toast('Leyendo el PDF…\n\nSe aconseja añadir la SUC en PDF. Si la añades en PPT, revisa el resultado.');const PD=await formasPdf(pab),G1=formas(ab),R2=infoT(PD.T),A=new Set(r.arq.map(x=>x.id)),B=new Set(R2.arq.map(x=>x.id));
 if(A.size!=B.size||[...A].some(x=>!B.has(x)))throw new Error('no coinciden los registros');if(PD.SL.length!=G1.length)throw new Error('no coinciden las hojas');
 const MZ=mezcla(G1,PD);toast('');if(MZ.av.length){toast('PDF de fondo + lectura del PPT para reparar: '+MZ.av.join(', '));setTimeout(()=>toast(''),5000)}
-return{PD:{...PD,SL:MZ.SL},pdf:new Blob([pab],{type:'application/pdf'})}}catch(e){console.warn('conversión',e);toast('');alert('No se pudo convertir a PDF automáticamente ('+(e&&e.message||e)+'). Se generará un PDF dibujado desde el PPT.');return null}}
+return{PD:{...PD,SL:MZ.SL,FF:G1.map(g=>finales(g))},pdf:new Blob([pab],{type:'application/pdf'})}}catch(e){console.warn('conversión',e);toast('');alert('No se pudo convertir a PDF automáticamente ('+(e&&e.message||e)+'). Se generará un PDF dibujado desde el PPT.');return null}}
 async function guardaBg(s,PD){BG[s.id]=[];for(let i=0;i<PD.BG.length;i++){await put('c',{id:'bg_'+s.id+'_'+i,b:PD.BG[i]});BG[s.id][i]=await b2u(PD.BG[i])}}
 async function cargaBg(s){if(BG[s.id])return;const L=[];for(let i=0;i<(s.g||[]).length;i++){const c=await get('c','bg_'+s.id+'_'+i);L[i]=c?await b2u(c.b):null}BG[s.id]=L}
 /* ---- plano rellenado: SVG por hoja y PDF ---- */
@@ -174,6 +174,8 @@ for(const l of LN){const[p1,p2]=ext(l);let a=hit(p1),b=hit(p2),n,f,r;if(a&&b)con
  const nt=sl.sh.filter(x=>x.t!=75&&![20,32,3,67].includes(x.t)&&x.tx&&x.tx.length&&!idOf(x.tx)&&/^(HACIA|DESDE|HOJA|A SOLICITAR|SE SOLICITA)/i.test(x.tx.join(' '))).map(x=>({x,d:Math.hypot(Math.max(x.x-f[0],0,f[0]-x.x-x.w),Math.max(x.y-f[1],0,f[1]-x.y-x.h))})).filter(q=>q.d<90).sort((u,v)=>u.d-v.d)[0];
  F.push({p:[n,f],i:[idOf(r.tx),null],fin:1,k:'f_'+idOf(r.tx)+'_'+Math.round(f[0])+'_'+Math.round(f[1]),n:nomC(r.tx)+' → final'+(nt?' ('+nt.x.tx.join(' ').replace(/\s+/g,' ').slice(0,38)+')':''),mx:(n[0]+f[0])/2,my:(n[1]+f[1])/2,v:Math.abs(n[0]-f[0])<Math.abs(n[1]-f[1])})}
 return F}
+/* si la lectura del PDF convertido pierde algún final, se añaden los que detectó la lectura del .ppt original (s.ff[hoja]) */
+const fin=(s,sl)=>{const F=finales(sl);for(const f of(s&&s.ff&&s.ff[sl.pg])||[])if(!F.some(g=>g.i[0]==f.i[0]&&Math.hypot(g.p[1][0]-f.p[1][0],g.p[1][1]-f.p[1][1])<8))F.push(f);return F};
 /* registros con círculo alrededor = llevan un elemento (la leyenda del plano dice cuál según el trazo del círculo) */
 function elems(sl){const Lg=sl.sh.filter(x=>x.t==3&&x.x+x.w/2<172&&x.y>330),Tx=sl.sh.filter(x=>x.t!=3&&x.x+x.w/2<172&&x.y>330&&/ElemPasivo|CTO/i.test(x.tx.join(' '))),M={},R={};
 for(const e of Lg){const cy=e.y+e.h/2,t=Tx.filter(x=>x.x>e.x&&Math.abs(x.y+x.h/2-cy)<16).sort((a,b)=>a.x-b.x)[0];if(t)M[e.da]=t.tx[0].replace(/^ElemPasivo\s*/i,'').trim()}
@@ -218,7 +220,7 @@ const nvX=(a,b,ls)=>{let ex=null;if(a.nv&&ELm[a.pid]){const e=ellOf(b);if(e){con
   {const u=Math.min(b.x,cx-w/2),v=Math.min(b.y,cy-h/2);ex={x:u,y:v,w:Math.max(b.x+b.w,cx+w/2)-u,h:Math.max(b.y+b.h,cy+h/2)-v,gp:[2.5,4],alt:1}}tp('alt:'+a.id,`<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(w/2)}" ry="${r1(h/2)}" fill="none" stroke="#2f6fe8" stroke-width="1.4" stroke-dasharray="${da}"/>`);occ.push({x:cx-w/2,y:cy-h/2,w,h});ls.push(['ALTERNATIVA','#2f6fe8'],['PARA '+tpEl(ELm[o.pid]),'#2f6fe8'])}}return ex};
 const ob=(...a)=>{if(!bgi)o.push(...a)};let SK=false;const tl=(L,cx,cy,z,b,fill,an)=>{if(SK)return;const lh=z*1.2;L.forEach((t,i)=>o.push(`<text x="${r1(cx)}" y="${r1(cy-L.length*lh/2+lh*(i+.8))}" font-size="${z}" ${b?'font-weight="bold" ':''}text-anchor="${an||'middle'}" fill="${fill||(t.startsWith('(*)')?'#e01818':'#000')}">${e(t)}</text>`))};
 const cir=(x,y,l)=>l=='✖'?`<path d="M${x-7} ${y-7}L${x+7} ${y+7}M${x+7} ${y-7}L${x-7} ${y+7}" stroke="#000" stroke-width="3.5"/>`:`<circle cx="${r1(x)}" cy="${r1(y)}" r="8.5" fill="#8fd460" stroke="#3d8b25"/><text x="${r1(x)}" y="${r1(y+4)}" font-size="11" font-weight="bold" text-anchor="middle">${l}</text>`;
-const PU=puentes(s),ST=new Set(PU.flatMap(p=>p.st)),TRS=tramos(sl).concat(finales(sl)),AS=new Set(TRS.filter(t=>t.sh).map(t=>t.sh));
+const PU=puentes(s),ST=new Set(PU.flatMap(p=>p.st)),TRS=tramos(sl).concat(fin(s,sl)),AS=new Set(TRS.filter(t=>t.sh).map(t=>t.sh));
 const bgi=(BG[s.id]||[])[sl.pg],UB=s.ub||[],ubUsed=new Set(),ubDot=a=>a&&(a.tg||[]).includes('Dentro de urb.')&&UB.find(q=>q.id==a.ub);
 /* los números de los cables no tocan las flechas: se apartan 4 pt (idempotente, solo se mueve si hay solape) */
 {const AW=sl.sh.filter(x=>x.t==67&&!(x.x+x.w/2<172&&x.y>legY(sl)));
@@ -372,7 +374,7 @@ const altUI=(a,EL)=>{const L=AR.filter(q=>q.alt==a.id&&q.nv);return L.map(o=>`<h
 const setOr=async v=>{const a=cur();a.or=a.or===v?'':v;await save(a);draw()};
 async function subir(file){try{const ab=await file.arrayBuffer(),esPdf=esPdfAb(ab);let PD=null,r;let CV=null;if(esPdf){PD=await formasPdf(ab);r=infoT(PD.T)}else{r=leePpt(ab);if(r.arq.length)CV=await convPpt(file,ab,r)}const PX=PD||(CV&&CV.PD);if(!r.arq.length)return alert('No he encontrado arquetas (ID …) en ese '+(esPdf?'PDF':'.ppt'));
 const code=file.name.replace(/\.(pptx?|pdf)$/i,'').trim()||r.suc||'SUC';if(SU.some(s=>s.code==code)&&!confirm('Ya existe '+code+'. ¿Añadirla otra vez?'))return;
-let tc=['',''];try{tc=JSON.parse(localStorage.getItem('suc_tec'))||tc}catch(e){}let pv='';try{pv=localStorage.getItem('suc_prov')||''}catch(e){}const s={id:uid(),code,ct:r.ct,miga:r.miga,file:file.name,ts:Date.now(),tec1:tc[0],tec2:tc[1],fecha:hoy(),etq:code,def:'B',tr:{},prov:pv};if(PX){s.g=PX.SL;s.fromPdf=true}else try{s.g=formas(ab)}catch(e){}await put('s',s);SU.push(s);await put('c',{id:'ppt_'+s.id,b:CV?CV.pdf:file});if(CV)await put('c',{id:'orig_'+s.id,b:file});if(PX)await guardaBg(s,PX);
+let tc=['',''];try{tc=JSON.parse(localStorage.getItem('suc_tec'))||tc}catch(e){}let pv='';try{pv=localStorage.getItem('suc_prov')||''}catch(e){}const s={id:uid(),code,ct:r.ct,miga:r.miga,file:file.name,ts:Date.now(),tec1:tc[0],tec2:tc[1],fecha:hoy(),etq:code,def:'B',tr:{},prov:pv};if(PX){s.g=PX.SL;s.fromPdf=true;s.ff=PX.FF;s.ffOk=1}else try{s.g=formas(ab)}catch(e){}await put('s',s);SU.push(s);await put('c',{id:'ppt_'+s.id,b:CV?CV.pdf:file});if(CV)await put('c',{id:'orig_'+s.id,b:file});if(PX)await guardaBg(s,PX);
 for(const x of r.arq){const a={id:s.id+'_'+x.id,s:s.id,pid:x.id,n:x.n,ab:null,or:'',sol:'',tg:[],nota:'',ts:0};await put('a',a);AR.push(a)}
 if(PERM)esq(s);go({v:'suc',s:s.id})}catch(e){alert('Error leyendo el archivo: '+e.message)}}
 /* registros que están dibujados en el plano (cuadro con «(ID n)») y aún no están en la lista: SAL LAT, entradas, etc. */
@@ -574,9 +576,9 @@ async function crVer(id){const a=AR.find(x=>x.id==id),c=await get('c','parte_'+i
 let GEN=false,NT2;
 const hoy=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()};
 const sOf=id=>SU.find(x=>x.id==id);
-async function geo(s){if(!s.g){const p=await get('c','ppt_'+s.id);if(!p)return[];try{const ab=await p.b.arrayBuffer();if(esPdfAb(ab)){const PD=await formasPdf(ab);s.g=PD.SL;s.fromPdf=true;await guardaBg(s,PD)}else s.g=formas(ab);await put('s',s)}catch(e){return[]}}if(s.fromPdf)await cargaBg(s);return s.g}
+async function geo(s){if(!s.g){const p=await get('c','ppt_'+s.id);if(!p)return[];try{const ab=await p.b.arrayBuffer();if(esPdfAb(ab)){const PD=await formasPdf(ab);s.g=PD.SL;s.fromPdf=true;await guardaBg(s,PD)}else s.g=formas(ab);await put('s',s)}catch(e){return[]}}if(s.fromPdf){await cargaBg(s);if(!s.ffOk){s.ffOk=1;try{const o=await get('c','orig_'+s.id);if(o&&o.b){const ab=await o.b.arrayBuffer();if(!esPdfAb(ab))s.ff=formas(ab).map(g=>finales(g))}}catch(e){}await put('s',s)}}return s.g}
 async function elm(s){const o={};for(const sl of await geo(s))Object.assign(o,elems(sl));return o}
-async function trs(s){const m=new Map(),G=await geo(s);for(const sl of G)for(const t of tramos(sl).concat(finales(sl)))if(!m.has(t.k))m.set(t.k,t);for(const a of AR.filter(x=>x.s==s.id&&x.der)){const P=AR.find(x=>x.id==a.der);if(P&&G.some(sl=>boxOf(a,sl)))m.set('d_'+a.id,{k:'d_'+a.id,n:lab(P)+' ↔ '+lab(a)})}for(const p of puentes(s)){if(G.some(sl=>boxOf(p.A,sl)&&boxOf(p.Z,sl)))m.set(p.k,{k:p.k,n:lab(p.A)+' ↔ '+lab(p.Z)+' · nueva (no existe '+p.m.map(q=>q.n).join(', ')+')'})}
+async function trs(s){const m=new Map(),G=await geo(s);for(const sl of G)for(const t of tramos(sl).concat(fin(s,sl)))if(!m.has(t.k))m.set(t.k,t);for(const a of AR.filter(x=>x.s==s.id&&x.der)){const P=AR.find(x=>x.id==a.der);if(P&&G.some(sl=>boxOf(a,sl)))m.set('d_'+a.id,{k:'d_'+a.id,n:lab(P)+' ↔ '+lab(a)})}for(const p of puentes(s)){if(G.some(sl=>boxOf(p.A,sl)&&boxOf(p.Z,sl)))m.set(p.k,{k:p.k,n:lab(p.A)+' ↔ '+lab(p.Z)+' · nueva (no existe '+p.m.map(q=>q.n).join(', ')+')'})}
 return[...m.values()]}
 const fld=(id,k,v)=>{const s=sOf(id);s[k]=v;if(k=='tec1'||k=='tec2')try{localStorage.setItem('suc_tec',JSON.stringify([s.tec1,s.tec2]))}catch(e){}if(k=='prov')try{localStorage.setItem('suc_prov',v)}catch(e){}clearTimeout(NT2);NT2=setTimeout(()=>put('s',s),500)};
 const TLF=['D','A','B','✖','—'],lt0=(s,k,ar)=>(s.tr||{})[k]||(ar?'D':s.def||'B');
