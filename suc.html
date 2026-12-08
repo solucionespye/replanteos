@@ -165,6 +165,15 @@ const near=p=>{let r=null,bd=12;for(const q of B){const d=Math.hypot(Math.max(q.
 for(const l of sl.sh){if(l.t!=67||(l.x+l.w/2<172&&l.y>legY(sl)))continue;const[dx,dy]=arrDir(l),cx=l.x+l.w/2,cy=l.y+l.h/2,hl=dx?l.w/2:l.h/2,t0=[cx-dx*hl,cy-dy*hl],h0=[cx+dx*hl,cy+dy*hl],a=near(t0),b=near(h0);
  if(a&&b&&a!==b)L.push({p:[t0,h0],sh:l,ar:1,aw:dx?l.h:l.w,i:[idOf(a.tx),idOf(b.tx)],k:[idOf(a.tx),idOf(b.tx)].sort().join('-'),n:nomC(a.tx)+' → '+nomC(b.tx),mx:cx,my:cy,v:!dx})}
 return L}
+/* finales: líneas que salen de un registro y acaban «en el aire» (hacia un texto «HACIA … / DESDE … / A SOLICITAR…»). También llevan letra A, B, ✖ o sin letra, tubos y metros como el resto de tramos */
+function finales(sl){const B=sl.sh.filter(x=>idOf(x.tx)),hit=p=>B.find(b=>p[0]>=b.x-3&&p[0]<=b.x+b.w+3&&p[1]>=b.y-3&&p[1]<=b.y+b.h+3),LN=sl.sh.filter(l=>(l.t==20||l.t==32)&&!(l.x+l.w/2<172&&l.y>legY(sl))),AW=sl.sh.filter(x=>x.t==67),F=[],ext=l=>[[l.fh?l.x+l.w:l.x,l.fv?l.y+l.h:l.y],[l.fh?l.x:l.x+l.w,l.fv?l.y:l.y+l.h]];
+for(const l of LN){const[p1,p2]=ext(l);let a=hit(p1),b=hit(p2),n,f,r;if(a&&b)continue;if(a){r=a;n=p1;f=p2}else if(b){r=b;n=p2;f=p1}else continue;
+ if(Math.hypot(f[0]-n[0],f[1]-n[1])<12)continue;
+ if(LN.some(q=>q!==l&&ext(q).some(e=>Math.hypot(e[0]-f[0],e[1]-f[1])<4)))continue;/* el extremo libre toca otra línea: es parte de un trazo más largo */
+ if(AW.some(w=>f[0]>=w.x-6&&f[0]<=w.x+w.w+6&&f[1]>=w.y-6&&f[1]<=w.y+w.h+6))continue;
+ const nt=sl.sh.filter(x=>x.t!=75&&![20,32,3,67].includes(x.t)&&x.tx&&x.tx.length&&!idOf(x.tx)&&/^(HACIA|DESDE|HOJA|A SOLICITAR|SE SOLICITA)/i.test(x.tx.join(' '))).map(x=>({x,d:Math.hypot(Math.max(x.x-f[0],0,f[0]-x.x-x.w),Math.max(x.y-f[1],0,f[1]-x.y-x.h))})).filter(q=>q.d<90).sort((u,v)=>u.d-v.d)[0];
+ F.push({p:[n,f],i:[idOf(r.tx),null],fin:1,k:'f_'+idOf(r.tx)+'_'+Math.round(f[0])+'_'+Math.round(f[1]),n:nomC(r.tx)+' → final'+(nt?' ('+nt.x.tx.join(' ').replace(/\s+/g,' ').slice(0,38)+')':''),mx:(n[0]+f[0])/2,my:(n[1]+f[1])/2,v:Math.abs(n[0]-f[0])<Math.abs(n[1]-f[1])})}
+return F}
 /* registros con círculo alrededor = llevan un elemento (la leyenda del plano dice cuál según el trazo del círculo) */
 function elems(sl){const Lg=sl.sh.filter(x=>x.t==3&&x.x+x.w/2<172&&x.y>330),Tx=sl.sh.filter(x=>x.t!=3&&x.x+x.w/2<172&&x.y>330&&/ElemPasivo|CTO/i.test(x.tx.join(' '))),M={},R={};
 for(const e of Lg){const cy=e.y+e.h/2,t=Tx.filter(x=>x.x>e.x&&Math.abs(x.y+x.h/2-cy)<16).sort((a,b)=>a.x-b.x)[0];if(t)M[e.da]=t.tx[0].replace(/^ElemPasivo\s*/i,'').trim()}
@@ -209,7 +218,7 @@ const nvX=(a,b,ls)=>{let ex=null;if(a.nv&&ELm[a.pid]){const e=ellOf(b);if(e){con
   {const u=Math.min(b.x,cx-w/2),v=Math.min(b.y,cy-h/2);ex={x:u,y:v,w:Math.max(b.x+b.w,cx+w/2)-u,h:Math.max(b.y+b.h,cy+h/2)-v,gp:[2.5,4],alt:1}}tp('alt:'+a.id,`<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(w/2)}" ry="${r1(h/2)}" fill="none" stroke="#2f6fe8" stroke-width="1.4" stroke-dasharray="${da}"/>`);occ.push({x:cx-w/2,y:cy-h/2,w,h});ls.push(['ALTERNATIVA','#2f6fe8'],['PARA '+tpEl(ELm[o.pid]),'#2f6fe8'])}}return ex};
 const ob=(...a)=>{if(!bgi)o.push(...a)};let SK=false;const tl=(L,cx,cy,z,b,fill,an)=>{if(SK)return;const lh=z*1.2;L.forEach((t,i)=>o.push(`<text x="${r1(cx)}" y="${r1(cy-L.length*lh/2+lh*(i+.8))}" font-size="${z}" ${b?'font-weight="bold" ':''}text-anchor="${an||'middle'}" fill="${fill||(t.startsWith('(*)')?'#e01818':'#000')}">${e(t)}</text>`))};
 const cir=(x,y,l)=>l=='✖'?`<path d="M${x-7} ${y-7}L${x+7} ${y+7}M${x+7} ${y-7}L${x-7} ${y+7}" stroke="#000" stroke-width="3.5"/>`:`<circle cx="${r1(x)}" cy="${r1(y)}" r="8.5" fill="#8fd460" stroke="#3d8b25"/><text x="${r1(x)}" y="${r1(y+4)}" font-size="11" font-weight="bold" text-anchor="middle">${l}</text>`;
-const PU=puentes(s),ST=new Set(PU.flatMap(p=>p.st)),TRS=tramos(sl),AS=new Set(TRS.filter(t=>t.sh).map(t=>t.sh));
+const PU=puentes(s),ST=new Set(PU.flatMap(p=>p.st)),TRS=tramos(sl).concat(finales(sl)),AS=new Set(TRS.filter(t=>t.sh).map(t=>t.sh));
 const bgi=(BG[s.id]||[])[sl.pg],UB=s.ub||[],ubUsed=new Set(),ubDot=a=>a&&(a.tg||[]).includes('Dentro de urb.')&&UB.find(q=>q.id==a.ub);
 /* los números de los cables no tocan las flechas: se apartan 4 pt (idempotente, solo se mueve si hay solape) */
 {const AW=sl.sh.filter(x=>x.t==67&&!(x.x+x.w/2<172&&x.y>legY(sl)));
@@ -567,7 +576,7 @@ const hoy=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getD
 const sOf=id=>SU.find(x=>x.id==id);
 async function geo(s){if(!s.g){const p=await get('c','ppt_'+s.id);if(!p)return[];try{const ab=await p.b.arrayBuffer();if(esPdfAb(ab)){const PD=await formasPdf(ab);s.g=PD.SL;s.fromPdf=true;await guardaBg(s,PD)}else s.g=formas(ab);await put('s',s)}catch(e){return[]}}if(s.fromPdf)await cargaBg(s);return s.g}
 async function elm(s){const o={};for(const sl of await geo(s))Object.assign(o,elems(sl));return o}
-async function trs(s){const m=new Map(),G=await geo(s);for(const sl of G)for(const t of tramos(sl))if(!m.has(t.k))m.set(t.k,t);for(const a of AR.filter(x=>x.s==s.id&&x.der)){const P=AR.find(x=>x.id==a.der);if(P&&G.some(sl=>boxOf(a,sl)))m.set('d_'+a.id,{k:'d_'+a.id,n:lab(P)+' ↔ '+lab(a)})}for(const p of puentes(s)){if(G.some(sl=>boxOf(p.A,sl)&&boxOf(p.Z,sl)))m.set(p.k,{k:p.k,n:lab(p.A)+' ↔ '+lab(p.Z)+' · nueva (no existe '+p.m.map(q=>q.n).join(', ')+')'})}
+async function trs(s){const m=new Map(),G=await geo(s);for(const sl of G)for(const t of tramos(sl).concat(finales(sl)))if(!m.has(t.k))m.set(t.k,t);for(const a of AR.filter(x=>x.s==s.id&&x.der)){const P=AR.find(x=>x.id==a.der);if(P&&G.some(sl=>boxOf(a,sl)))m.set('d_'+a.id,{k:'d_'+a.id,n:lab(P)+' ↔ '+lab(a)})}for(const p of puentes(s)){if(G.some(sl=>boxOf(p.A,sl)&&boxOf(p.Z,sl)))m.set(p.k,{k:p.k,n:lab(p.A)+' ↔ '+lab(p.Z)+' · nueva (no existe '+p.m.map(q=>q.n).join(', ')+')'})}
 return[...m.values()]}
 const fld=(id,k,v)=>{const s=sOf(id);s[k]=v;if(k=='tec1'||k=='tec2')try{localStorage.setItem('suc_tec',JSON.stringify([s.tec1,s.tec2]))}catch(e){}if(k=='prov')try{localStorage.setItem('suc_prov',v)}catch(e){}clearTimeout(NT2);NT2=setTimeout(()=>put('s',s),500)};
 const TLF=['D','A','B','✖','—'],lt0=(s,k,ar)=>(s.tr||{})[k]||(ar?'D':s.def||'B');
@@ -588,6 +597,17 @@ for(const f of F){const nb=en.encode(f.n),c=crc32(f.d),z=f.d.length,h=new DataVi
 const g=new DataView(new ArrayBuffer(46));g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);g.setUint16(6,20,true);g.setUint16(8,0x800,true);g.setUint16(12,tm,true);g.setUint16(14,dd,true);g.setUint32(16,c,true);g.setUint32(20,z,true);g.setUint32(24,z,true);g.setUint16(28,nb.length,true);g.setUint32(42,o,true);C.push(g.buffer,nb);o+=30+nb.length+z}
 const cs=C.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,F.length,true);e.setUint16(10,F.length,true);e.setUint32(12,cs,true);e.setUint32(16,o,true);return new Blob([...P,...C,e.buffer],{type:'application/zip'})}
 let ZG=false,LASTZ=null;
+/* Compartir un ZIP: Chrome en Android suele no permitir compartir .zip (canShare=false) y entonces se descargaba. Orden: 1) el ZIP; 2) si no, los archivos sueltos (PDF, fotos, xlsx, docx) en un solo envío; 3) si tampoco, aviso claro con el motivo y botón de descarga */
+let LASTP=null;
+async function compartirZip(zf,P){let err='';
+ try{if(navigator.canShare&&navigator.canShare({files:[zf]})){await navigator.share({files:[zf],title:zf.name});return true}}catch(e){if(e&&e.name=='AbortError')return true;err=(e&&e.name)+': '+(e&&e.message)}
+ const MT={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+ try{const fl=(P||[]).map(([n,d])=>new File([d],n.split('/').slice(1).join('_')||n,{type:MT[n.split('.').pop().toLowerCase()]||'application/octet-stream'}));
+  if(fl.length&&navigator.canShare&&navigator.canShare({files:fl})){await navigator.share({files:fl,title:zf.name.replace(/\.zip$/i,'')});return true}}catch(e){if(e&&e.name=='AbortError')return true;err=(e&&e.name)+': '+(e&&e.message)}
+ return err||'este navegador no permite compartir ZIP'}
+const aviso0=(r,f)=>`<div style="width:100%;text-align:center">No se puede abrir el menú de compartir (${X(r)}). El ZIP ya está en la carpeta del móvil: ábrelo desde «Archivos» y compártelo desde ahí, o pulsa Descargar.</div><button class="on" onclick="${f}">Descargar ZIP</button>`;
+const bajar=(b,nm)=>{const u=document.createElement('a');u.href=URL.createObjectURL(b);u.download=nm;document.body.appendChild(u);u.click();setTimeout(()=>{u.remove();URL.revokeObjectURL(u.href)},5000)};
+async function compZ(){const r=await compartirZip(LASTZ,LASTP);if(r!==true)barZ(aviso0(r,"bajar(LASTZ,LASTZ.name)")+`<button onclick="barZ('')">Cerrar</button>`)}
 function barZ(h){let e=document.getElementById('barz');if(!e){e=document.createElement('div');e.id='barz';e.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#122236;color:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:6px;border-top:1px solid rgba(255,255,255,.12)';document.body.appendChild(e)}e.innerHTML=h;e.style.display=h?'flex':'none'}
 async function sucComp(id){if(ZG)return;ZG=true;barZ('');draw();try{const s=sOf(id),root=safe(s.code||s.id),F=[],U=async b=>new Uint8Array(b instanceof Blob?await b.arrayBuffer():b),ars=AR.filter(a=>a.s==id);
 const p=await get('c','pdf_'+id);if(p)F.push({n:root+'/'+p.nm,d:await U(p.b)});
@@ -595,8 +615,8 @@ for(const f of await all('f')){const a=ars.find(x=>x.id==f.a);if(a)F.push({n:roo
 for(const a of ars){const pt=await get('c','parte_'+a.id);if(pt)F.push({n:root+'/PARTES CR/'+crNom(a),d:await U(pt.b)})}
 if(!F.length)throw new Error('la carpeta de esta SUC está vacía (genera el PDF o añade fotos)');
 const z=mkZip(F),nm=root+'.zip',gd=PERM?await fsq(async()=>wr(await dirS(s),nm,z)):false;
-LASTZ=new File([z],nm,{type:'application/zip'});
-barZ(`<div style="width:100%;text-align:center">${X(nm)} listo${gd?' · guardado en la carpeta':''}</div><button class="on" onclick="compartir(LASTZ,LASTZ.name,'application/zip')">Compartir</button><button onclick="barZ('')">Cerrar</button>`)}catch(e){alert('SUC: '+e.message)}ZG=false;draw()}
+LASTZ=new File([z],nm,{type:'application/zip'});LASTP=F.map(f=>[f.n,f.d]);
+barZ(`<div style="width:100%;text-align:center">${X(nm)} listo${gd?' · guardado en la carpeta':''}</div><button class="on" onclick="compZ()">Compartir</button><button onclick="barZ('')">Cerrar</button>`)}catch(e){alert('SUC: '+e.message)}ZG=false;draw()}
 async function pdfComp(id){const c=await get('c','pdf_'+id);if(!c)return alert('Primero genera el PDF');await compartir(c.b,c.nm)}
 /* ---- pantallas ---- */
 function go(s){ADDN=null;S=s;history.pushState(s,'');const top=()=>{scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;const m=$('#m');if(m)m.scrollTop=0};top();const r=draw();if(r&&r.then)r.then(top)}

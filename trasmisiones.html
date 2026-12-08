@@ -269,7 +269,7 @@ async function exportar(t,g){
   if(pa&&pa.b)files.push([base+'/'+pa.name,pa.b]);else if(po&&po.b)files.push([base+'/'+safe(po.name)+'.pdf',po.b])}
  if(g==null)files.push([base+'/Informe_incidencias_'+base+'.docx',docx(t,t.tramos.map((n,i)=>[n,R.filter(r=>r.g==i).sort((a,b)=>a.ts-b.ts)]),F)]);
  const nm=base+(g==null?'':'_'+safe(t.tramos[g]))+'.zip',blob=await zip(files);
- const gd=await fs(async()=>escribe(await getDir([base]),nm,blob));t.exp=Date.now();await put('t',t);entregar(blob,nm,gd);draw();
+ const gd=await fs(async()=>escribe(await getDir([base]),nm,blob));t.exp=Date.now();await put('t',t);LASTP=files;entregar(blob,nm,gd);draw();
 }
 
 /* ---------- carpeta del móvil y envío ---------- */
@@ -369,7 +369,17 @@ const cambiarBtn=()=>FS?`<p><button onclick=nuevaCarpeta()>${DIR?'Cambiar carpet
 /* si el permiso caducó, el primer toque en la app lo vuelve a pedir */
 document.addEventListener('click',async e=>{if(e.target.closest&&e.target.closest('#fsb'))return;if(DIR&&!PERM&&!ASKED){ASKED=true;if(await dirOK(true))syncAll()}},true);
 const avisoExp=t=>{const d=t.exp?Math.floor((Date.now()-t.exp)/864e5):null;return `<p class="${d===null||d>2?'w':''}">${d===null?'Aún sin exportar':'Último zip: hace '+d+' d'}</p>`};
-function entregar(b,n,gd){LAST=new File([b],n,{type:'application/zip'});$('#out').innerHTML=`<div style="width:100%;text-align:center">${X(n)} listo${gd?' · guardado en la carpeta':''}</div><button class=p onclick="compartir(LAST,LAST.name,'application/zip')">Compartir</button><button onclick="$('#out').innerHTML=''">Cerrar</button>`}
+/* Compartir un ZIP: Chrome en Android suele no permitir compartir .zip (canShare=false) y entonces se descargaba. Orden: 1) el ZIP; 2) si no, los archivos sueltos (PDF, fotos, xlsx, docx) en un solo envío; 3) si tampoco, aviso claro con el motivo y botón de descarga */
+let LASTP=null;
+async function compartirZip(zf,P){let err='';
+ try{if(navigator.canShare&&navigator.canShare({files:[zf]})){await navigator.share({files:[zf],title:zf.name});return true}}catch(e){if(e&&e.name=='AbortError')return true;err=(e&&e.name)+': '+(e&&e.message)}
+ const MT={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+ try{const fl=(P||[]).map(([n,d])=>new File([d],n.split('/').slice(1).join('_')||n,{type:MT[n.split('.').pop().toLowerCase()]||'application/octet-stream'}));
+  if(fl.length&&navigator.canShare&&navigator.canShare({files:fl})){await navigator.share({files:fl,title:zf.name.replace(/\.zip$/i,'')});return true}}catch(e){if(e&&e.name=='AbortError')return true;err=(e&&e.name)+': '+(e&&e.message)}
+ return err||'este navegador no permite compartir ZIP'}
+const aviso0=(r,f)=>`<div style="width:100%;text-align:center">No se puede abrir el menú de compartir (${X(r)}). El ZIP ya está en la carpeta del móvil: ábrelo desde «Archivos» y compártelo desde ahí, o pulsa Descargar.</div><button class="on" onclick="${f}">Descargar ZIP</button>`;
+async function compZ(){const r=await compartirZip(LAST,LASTP);if(r!==true)$('#out').innerHTML=aviso0(r,"save(LAST,LAST.name)")+`<button onclick="$('#out').innerHTML=''">Cerrar</button>`}
+function entregar(b,n,gd){LAST=new File([b],n,{type:'application/zip'});$('#out').innerHTML=`<div style="width:100%;text-align:center">${X(n)} listo${gd?' · guardado en la carpeta':''}</div><button class=p onclick="compZ()">Compartir</button><button onclick="$('#out').innerHTML=''">Cerrar</button>`}
 
 /* ---------- fotos ---------- */
 async function reduce(file){const bm=await createImageBitmap(file),s=Math.min(1,1920/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=bm.width*s;c.height=bm.height*s;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}
