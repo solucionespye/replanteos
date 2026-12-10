@@ -311,7 +311,7 @@ document.addEventListener('focusin',e=>{if(MAY(e.target)){e.target.setAttribute(
 document.addEventListener('input',e=>{const t=e.target;if(!MAY(t)||e.isComposing)return;const v=t.value,u=v.toUpperCase();if(v!==u){const a=t.selectionStart,b=t.selectionEnd;t.value=u;try{t.setSelectionRange(a,b)}catch(_){}}},true);
 const $=s=>document.querySelector(s),X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const safe=s=>String(s).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'_').slice(0,80),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const ORI=['NORTE','SUR','ESTE','OESTE'];const TAGS=['Conos','Ocupación','Dentro de urb.','Entrada aparcamiento','Aparcamiento','Tapa Endesa','No existe'];
+const ORI=['NORTE','SUR','ESTE','OESTE'];const TAGS=['Conos','Ocupación','Dentro de urb.','Entrada aparcamiento','Aparcamiento','Tapa Endesa','No existe','No encontrada'];
 const db=new Promise((ok,ko)=>{const q=indexedDB.open('suc',1);q.onupgradeneeded=()=>{for(const s of['s','a','f','c'])q.result.createObjectStore(s,{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=ko});
 const tx=async(s,m,f)=>{const d=await db;return new Promise((ok,ko)=>{const t=d.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)})};
 const all=s=>tx(s,'readonly',o=>o.getAll()),get=(s,k)=>tx(s,'readonly',o=>o.get(k)),put=(s,v)=>tx(s,'readwrite',o=>o.put(v)),del=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
