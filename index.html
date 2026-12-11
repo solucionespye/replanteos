@@ -892,6 +892,9 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none!im
 .ob .obs-count.c1{display:none}
 .ob footer{margin-top:auto}
 .as-grid:not(.as-sec){align-items:stretch}
+/* Coordinador/superadmin: tarjetas «Asignadas por técnico» con altura propia (sin estirarse a la más alta) */
+.as-masonry{column-width:320px;column-gap:14px}
+.as-masonry>.card{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 14px;display:block;width:100%;box-sizing:border-box;height:auto}
 .hist .hlist{position:relative;overflow-y:auto;padding-right:8px;scrollbar-width:thin}
 /* buscadores con ✕ */
 .clr-wrap{position:relative;display:flex;align-items:center;min-width:0}
@@ -3823,7 +3826,7 @@ setTimeout(window.hideIntro, 15000);
           <div class="as-actions"><button class="btn-primary" id="as-go" ${puede?'':'disabled'}>Compartir</button></div>
         </section></div>
       <h3 style="margin:18px 0 12px;font-size:14px;font-weight:500">Asignadas por técnico</h3>
-      ${tarjetas ? `<div class="as-grid">${tarjetas}</div>` : '<div class="empty-state">Ningún técnico tiene obras asignadas ahora mismo.</div>'}`;
+      ${tarjetas ? `<div class="as-masonry">${tarjetas}</div>` : '<div class="empty-state">Ningún técnico tiene obras asignadas ahora mismo.</div>'}`;
     body.querySelectorAll('[data-sel]').forEach(b => b.addEventListener('click', () => { bagLoad(); bag.delete(b.dataset.sel); bagSave(); renderAsignar(); renderMarkers(); renderTable(); }));
     body.querySelectorAll('[data-tec]').forEach(c => c.addEventListener('change', () => { if(c.checked) asigSel.add(c.dataset.tec); else asigSel.delete(c.dataset.tec); renderAsignar(); }));
     body.querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => quitarAsignacion(b.dataset.quitar)));
