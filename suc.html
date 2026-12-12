@@ -1,6 +1,8 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SUC · Arquetas</title><meta name="robots" content="noindex,nofollow">
 <style>
-:root{--bg:#10151c;--c:#1b2430;--t:#e8edf3;--m:#8b98a8;--a:#2f7de1;--bd:#2c3846}
+:root{--bg:#10151c;--c:#1b2430;--t:#e8edf3;--m:#8b98a8;--a:#2f7de1;--bd:#2c3846;color-scheme:dark}
+:root[data-theme="light"]{--bg:#f4f5f8;--c:#ffffff;--t:#141a2b;--m:#667089;--a:#2f55e0;--bd:#e4e7ee;color-scheme:light}
+:root[data-theme="light"] button.on,:root[data-theme="light"] button.r{color:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--c);padding:10px 12px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--bd)}
 header b{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -41,7 +43,7 @@ button.d{background:transparent;color:#e5534b;border-color:#e5534b}button.s{back
 #lb{display:none;position:fixed;inset:0;z-index:100001;background:#000e;align-items:center;justify-content:center}#lb.show{display:flex}#lb img{max-width:100%;max-height:100%}#lb button{position:absolute;top:12px;right:12px}
 input:not([type=file]),textarea{text-transform:uppercase}
 #fsb{padding:9px 14px;font-size:13px;font-weight:500;text-align:center;color:#fff;cursor:pointer;line-height:1.35}#fsb:empty{display:none}#fsb.ok{background:#12a06c}#fsb.no{background:#c4383a}#fsb.wa{background:#a86a00}#fsb.sy{background:#a86a00;animation:fsbk 1s ease-in-out infinite}@keyframes fsbk{0%,100%{background:#a86a00}50%{background:#12a06c}}
-</style></head><body><header id="h"></header><div id="fsb" onclick="bannerFs()"></div><main id="m"></main>
+</style><script>try{let v;try{v=window.parent!==window&&window.parent.document.documentElement.dataset.theme}catch(e){}document.documentElement.setAttribute('data-theme',v||localStorage.getItem('tema_manual')||'dark')}catch(e){}</script></head><body><header id="h"></header><div id="fsb" onclick="bannerFs()"></div><main id="m"></main>
 <div id="lb" onclick="cerrarFoto()"><img id="lb-img" alt=""><button type="button" onclick="event.stopPropagation();cerrarFoto()">Cerrar</button></div>
 <div id="cam-overlay" role="dialog" aria-label="Cámara">
  <div class="cam-top"><span class="cam-count" id="cam-count">0 fotos</span>
