@@ -1,12 +1,20 @@
 // Service worker mínimo: permite instalar la app y muestra la última versión del index (y de las páginas hijas) sin conexión.
 // No toca Supabase ni otros dominios (datos siempre en vivo).
-const CACHE = 'replanteos-v121';
+const CACHE = 'replanteos-v122';
 const PAGINAS = ['/', '/croquis.html', '/planillas.html', '/trasmisiones.html', '/suc.html', '/automacro.html', '/dietas.html'];
 const PDFS_LOCALES = ['/Partes_CR.pdf', '/Plantilla_Fincas_Prioritarias.pdf', '/Correccion_direccion.pdf'];
+// librerías externas con versión fija: se guardan al instalar para que las páginas abran sin conexión
+const LIBS = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
+  'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',
+  'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'
+];
 self.addEventListener('install', e => {
   // Se cachea cada recurso por separado: si uno falla, los demás se guardan igualmente.
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(
-    [...PAGINAS, ...PDFS_LOCALES, '/icon-192.png'].map(u => c.add(u))
+    [...PAGINAS, ...PDFS_LOCALES, '/icon-192.png', ...LIBS].map(u => c.add(u))
   )));
   self.skipWaiting();
 });
@@ -15,9 +23,11 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
-  // librerías de PDF (cdnjs): se guardan al usarlas una vez para poder anotar PDFs sin conexión
-  if (r.method === 'GET' && u.hostname === 'cdnjs.cloudflare.com' && /pdf/.test(u.pathname)) {
-    e.respondWith(caches.match(r).then(h => h || fetch(r).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; })));
+  // librerías externas (las de LIBS y las de PDF): primero la copia guardada; solo se guardan respuestas correctas
+  if (r.method === 'GET' && (LIBS.includes(r.url) || (u.hostname === 'cdnjs.cloudflare.com' && /pdf/.test(u.pathname)))) {
+    e.respondWith(caches.match(r.url, { ignoreVary: true }).then(h => h || fetch(r.url, { mode: 'cors', credentials: 'omit' })
+      .then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r.url, cp)); } return res; })
+      .catch(() => fetch(r))));
     return;
   }
   if (r.method !== 'GET' || u.origin !== location.origin) return;
