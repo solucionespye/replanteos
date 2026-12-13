@@ -77,7 +77,7 @@ p{margin:0;color:var(--muted);line-height:1.4}
  <header id="top">
   <input id="street" placeholder="Nombre de calle" aria-label="Nombre de la calle" autocomplete="off" enterkeyhint="done">
   <button class="ib" id="bOpen" aria-label="Cargar captura"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 9"/></svg><span>Captura</span></button>
-  <button class="ib main" id="bShare" aria-label="Compartir PDF"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/></svg><span>Compartir</span></button>
+  <button class="ib main" id="bShare" aria-label="Compartir PDF e imagen"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/></svg><span>Compartir</span></button>
   <input type="file" id="fImg" accept="image/*" hidden>
  </header>
  <nav id="tools" aria-label="Herramientas"></nav>
@@ -621,14 +621,16 @@ async function makePdf(){
  const xr=len;let x='xref\n0 7\n0000000000 65535 f \n';
  for(let n=1;n<=6;n++)x+=String(offs[n]).padStart(10,'0')+' 00000 n \n';
  put(x+`trailer\n<</Size 7/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
- return new Blob(parts,{type:'application/pdf'});
+ return{pdf:new Blob(parts,{type:'application/pdf'}),jpg:jb};
 }
 $('bShare').onclick=async()=>{
  const b=await makePdf();if(!b)return say('El dibujo es demasiado grande para compartirlo.');
- const f=new File([b],fname('pdf'),{type:'application/pdf'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){
-  try{await navigator.share({files:[f],title:title()})}catch(e){if(e&&e.name!=='AbortError')save(f.name,b)}
- }else{await save(f.name,b);if(!window.claude)say('Este dispositivo no permite compartir. Se ha guardado el PDF.')}
+ /* se comparten a la vez el PDF y la imagen (para adjuntarla en Planillas) */
+ const files=[new File([b.pdf],fname('pdf'),{type:'application/pdf'}),new File([b.jpg],fname('jpg'),{type:'image/jpeg'})];
+ const guardar=async()=>{await save(files[0].name,b.pdf);await save(files[1].name,b.jpg)};
+ if(navigator.canShare&&navigator.canShare({files})){
+  try{await navigator.share({files,title:title()})}catch(e){if(e&&e.name!=='AbortError')await guardar()}
+ }else{await guardar();if(!window.claude)say('Este dispositivo no permite compartir. Se han guardado el PDF y la imagen.')}
 };
 $('street').oninput=changed;
 $('bUndo').onclick=()=>step(undo,redo);$('bRedo').onclick=()=>step(redo,undo);
