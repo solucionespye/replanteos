@@ -110,7 +110,7 @@ label{font-weight:600}
 <h4 class="sub">Atajos para la casilla seleccionada</h4>
 <div class="chips" id="chips"></div>
 <h4 class="sub">Copiar la casilla</h4>
-<div class="g2"><button id="cF">A toda la fila ⇉</button><button id="cC">Hacia abajo ⇊</button><button id="cA">A toda la tabla</button><button id="cX" class="d">Vaciar casilla</button></div>
+<div class="g2"><button id="cF">A toda la fila ⇉</button><button id="cC">Hacia arriba ⇈</button><button id="cA">A toda la tabla</button><button id="cX" class="d">Vaciar casilla</button></div>
 </div>
 
 <div class="c" data-s="cro"><h3>Croquis planta tipo</h3>
@@ -233,7 +233,7 @@ function setCell(r,c,v){const d=doc();if(!d.rows[r])return;d.rows[r].c[c]=v;cons
 const CH=['A,B','A-C','A-D','A-E','ATICO A','+ 1 ASC','SIN VIV','LOCAL'];
 function buildChips(){const b=$('#chips');CH.forEach(t=>{const x=document.createElement('button');x.textContent=t;x.onpointerdown=e=>e.preventDefault();x.onclick=()=>{const d=doc();if(!d.rows.length)return msg('Primero crea la tabla',1);const cur=(d.rows[foc.r]||{c:[]}).c[foc.c]||'';
   setCell(foc.r,foc.c,t[0]=='+'?(cur?cur+' ':'')+t:t);later()};b.appendChild(x)});
- [['cF',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows[foc.r].c.forEach((_,c)=>setCell(foc.r,c,v))}],['cC',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows.forEach((r,ri)=>{if(ri>=foc.r&&(r.l||'').trim())setCell(ri,foc.c,v)})}],
+ [['cF',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows[foc.r].c.forEach((_,c)=>setCell(foc.r,c,v))}],['cC',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows.forEach((r,ri)=>{if(ri<=foc.r&&(r.l||'').trim())setCell(ri,foc.c,v)})}],
   ['cA',()=>{const d=doc(),v=d.rows[foc.r].c[foc.c];d.rows.forEach((r,ri)=>{if((r.l||'').trim())r.c.forEach((_,c)=>setCell(ri,c,v))})}],['cX',()=>setCell(foc.r,foc.c,'')]].forEach(([id,f])=>$('#'+id).onclick=()=>{if(!doc().rows.length)return msg('Primero crea la tabla',1);f();later()})}
 function contar(){const d=doc();let v=0,lo=0,as=0;for(const r of d.rows)for(let s of r.c){s=(s||'').toUpperCase().replace(/\+?\s*(\d*)\s*ASC\w*/g,(m,n)=>{as+=n?parseInt(n):1;return ''}).trim();if(!s)continue;if(/SIN\s*VIV|^SV$/.test(s))continue;if(/LOCAL/.test(s)){lo++;continue}
   for(const t of s.split(',').map(x=>x.trim()).filter(Boolean)){const m=t.match(/^(?:ATICO\s*)?([A-Z])\s*-\s*([A-Z])$/);if(m)v+=Math.max(1,m[2].charCodeAt(0)-m[1].charCodeAt(0)+1);else v++}}
