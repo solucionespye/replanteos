@@ -277,7 +277,8 @@ let PSH=null,NEEDSYNC=true,DIR=null,PERM=false,LAST=null,FQ=Promise.resolve(),SY
 const FS=!!window.showDirectoryPicker;
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 async function dirOK(ask){if(!DIR){PERM=false;drawFs();return false}try{let p=await DIR.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await DIR.requestPermission({mode:'readwrite'});PERM=p==='granted'}catch(e){PERM=false}if(!PERM)NEEDSYNC=true;drawFs();return PERM}
-function fsFail(e){DC.clear();console.warn('carpeta',e);FSERR=(e&&e.name||'Error')+(e&&e.message?': '+e.message:'');if(e&&e.name=='TypeMismatchError'&&OP)FSERR+=' ['+OP+']';if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError')){PERM=false;NEEDSYNC=true}drawFs()}
+function fsFail(e){DC.clear();console.warn('carpeta',e);const ES={NotFoundError:'Sincroniza para actualizar los cambios',NotAllowedError:'El móvil no da permiso para usar la carpeta',SecurityError:'El móvil no da permiso para usar la carpeta',TypeMismatchError:'Hay una carpeta y un archivo con el mismo nombre',QuotaExceededError:'No queda espacio en el móvil',InvalidModificationError:'No se pudo modificar la carpeta',NoModificationAllowedError:'El móvil no deja modificar ese archivo',InvalidStateError:'El archivo cambió mientras se guardaba',AbortError:'Operación cancelada',DataError:'Datos no válidos',NotReadableError:'No se pudo leer el archivo'};
+ FSERR=e&&e.message==='tiempo agotado'?'Tiempo agotado: la carpeta del móvil tarda demasiado en responder':(e&&ES[e.name])||((e&&e.name||'Error')+(e&&e.message?': '+e.message:''));if(e&&e.name=='TypeMismatchError'&&OP)FSERR+=' ['+OP+']';if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError')){PERM=false;NEEDSYNC=true}drawFs()}
 /* todas las operaciones sobre la carpeta van en cola, de una en una */
 /* la carpeta elegida puede haberse borrado o renombrado desde fuera: se comprueba antes de guardar y al volver a la app */
 /* ---- acelerar la sincronización: lo ya copiado a la carpeta no se vuelve a escribir ---- */
@@ -301,7 +302,7 @@ function drawFs(){const b=$('#fsb');if(!b)return;let c='no',t;
  b.className=c;b.textContent=t}
 async function bannerFs(){
  if(!FS)return alert('Este navegador no permite que una página web cree carpetas en el móvil, así que todo se guarda solo dentro del navegador. Usa «Exportar ZIP» para sacar copias.');
- if(GONE)return nuevaCarpeta();if(PERM)return syncAll(!!(SY&&!NEEDSYNC&&!SYNC&&confirm('Todo está al día. ¿Revisar de nuevo toda la carpeta del móvil? Tarda más.')));await carpeta()}
+ if(GONE)return nuevaCarpeta();if(PERM)return syncAll(!!FSERR);await carpeta()}
 /* si falla, el error dice qué carpeta o archivo es */
 function conRuta(e,ruta,esperaba){if(e&&e.name==='TypeMismatchError'){const x=new Error('en «'+ruta+'» debería haber '+(esperaba=='dir'?'una carpeta y hay un archivo':'un archivo y hay una carpeta')+'. Renómbralo en el móvil');x.name='Nombre repetido';return x}return e}
 const RUTAS=new WeakMap();
@@ -325,6 +326,24 @@ async function quita0(path,name,rec){OP='borrar «'+[...path,name].join('/')+'»
    try{const s=await h.getDirectoryHandle(name);await vacia(s);await h.removeEntry(name)}
    catch(e2){if(e2.name==='NotFoundError')return;console.warn('no se pudo borrar',name,e2)}}}
  catch(e){if(e.name!=='NotFoundError'&&e.name!=='Nombre repetido'&&e.name!=='TypeMismatchError')throw e}}
+/* Registro movido de tramo: la carpeta vieja se retira así: 1) se borra; 2) si no puede, se renombra «registro movido de tramo (BORRAR) - nombre»; 3) si tampoco, se deja dentro un archivo con el nombre «registro movido de tramo (BORRAR)» */
+const MOVIDO='registro movido de tramo (BORRAR)';
+async function existeDir(p,n){try{await p.getDirectoryHandle(n);return true}catch(e){return false}}
+async function retiraDir(path,name){
+ let p;try{p=await getDir(path,false)}catch(e){DC.clear();return true}
+ try{
+  if(!await existeDir(p,name))return true;
+  try{await p.removeEntry(name,{recursive:true})}catch(e){}
+  if(!await existeDir(p,name))return true;
+  try{const x=await p.getDirectoryHandle(name);await vacia(x);await p.removeEntry(name)}catch(e){}
+  if(!await existeDir(p,name))return true;
+  const x=await p.getDirectoryHandle(name),nn=safe(MOVIDO+' - '+name);
+  try{if(!x.move)throw 0;await x.move(nn);if(!await existeDir(p,name))return true}catch(e){}
+  await escribe(x,MOVIDO,'Este registro se ha movido a otro tramo. Puedes borrar esta carpeta.\r\n');
+  return true
+ }finally{DC.clear()}}
+async function pendAdd(path,name){const c=(await get('c','pend'))||{id:'pend',l:[]};if(!c.l.some(x=>x.n===name&&x.p.join('/')==path.join('/'))){c.l.push({p:path,n:name});await put('c',c)}}
+async function pendRun(){const c=await get('c','pend');if(!c||!c.l.length)return;const rest=[];for(const x of c.l){try{await retiraDir(x.p,x.n)}catch(e){console.warn('carpeta vieja',e);rest.push(x)}}c.l=rest;await put('c',c)}
 const rutaR=(t,r)=>[t.nombre,t.tramos[r.g],rnom(r)];
 async function infoR(rid){const r=(await all('r')).find(x=>x.id==rid),t=r&&(await all('t')).find(x=>x.id==r.t);return t?{r,t}:null}
 function txtDatos(t,r){const L=['Trasmisión: '+t.nombre,'Tramo: '+t.tramos[r.g],'Registro: '+rnom(r)];
@@ -358,7 +377,7 @@ async function syncAll(full){if(!PERM)return;SYNC=true;FULL=full===true;drawFs()
  /* un fallo en una carpeta o registro no impide guardar los demás; al final se avisa del primero */
  await fs(async()=>{await smLoad();const Rs=await all('r'),Ts=await all('t'),FA=await all('f'),E=[],intenta=async f=>{try{await f()}catch(e){if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError'))throw e;DC.clear();console.warn('carpeta',e);E.push(e)}};
   for(const t of Ts){for(const tn of t.tramos)await intenta(()=>getDir([t.nombre,tn]));for(const r of Rs.filter(x=>x.t==t.id))await intenta(()=>rawR(t,r,FA))}
-  if(E.length)throw E[0]},900000);
+  if(!E.length)await pendRun();if(E.length)throw E[0]},900000);
  FULL=false;smSave();
  SYNC=false;NEEDSYNC=false;drawFs()}
 async function nuevaCarpeta(){try{const d=await showDirectoryPicker({mode:'readwrite',startIn:'documents'});DIR=d;await put('c',{id:'dir',h:d});DC.clear();SM={};smSave();PERM=true;GONE=false;FSERR='';SY='';await syncAll(true)}
@@ -647,6 +666,22 @@ async function guardarR(){const a=document.activeElement;if(a&&a.blur)a.blur();a
 async function renombrar(){let a=$('#e1').value.trim();const b=$('#e2').value.trim();if(!a)return;
  if(tipoDe(R)=='Poste'){const n=limpiaNum(a),h=limpiaAlt($('#e3').value);if(!n)return;R.num=n;R.alt=h;a=pnom(n,h)}else{a=limpiaReg(a).trim();if(!a)return;a='N'+a}
  R.p1=a;R.p2=b;R.nombre=a+(b?' (ID'+b+')':'');await put('r',R);{const tt=T.find(x=>x.id==R.t);if(tt)fs(()=>rawR(tt,R))}draw()}
+async function moverR(){const t=T.find(x=>x.id==R.t),sel=$('#mv'),ng=sel&&sel.value!==''?+sel.value:-1;
+ if(!t||!(ng>=0)||ng===R.g||t.tramos[ng]===undefined)return alert('Elige el tramo al que quieres moverlo');
+ if(!confirm('¿Mover «'+R.nombre+'» de '+t.tramos[R.g]+' a '+t.tramos[ng]+'?'))return;
+ const a=document.activeElement;if(a&&a.blur)a.blur();await new Promise(r=>setTimeout(r,60));
+ await fsAsegura();
+ const viejaP=[t.nombre,t.tramos[R.g]],viejaN=R.dir||safe(rnom(R));
+ if(DIR)await pendAdd(viejaP,viejaN);
+ R.g=ng;R.dir=safe(rnom(R));await put('r',R);
+ const rid=R.id,ok=await fs(async()=>{const tt=T.find(x=>x.id==R.t);await rawR(tt,R);
+  /* antes de retirar la carpeta vieja se comprueba que en la nueva están todas las fotos y el datos.txt */
+  const h=await getDir(rutaR(tt,R));await h.getFileHandle('datos.txt');
+  for(const f of(await all('f')).filter(f=>f.r==rid)){let g;try{g=await(await h.getFileHandle(f.fn)).getFile()}catch(e){throw new Error('falta la foto '+f.fn+' en la carpeta nueva')}if(g.size!==f.b.size)throw new Error('la foto '+f.fn+' no se copió entera')}
+  await pendRun()},900000);
+ S={v:'g',t:t.id,g:ng};try{history.replaceState(S,'')}catch(e){}
+ draw();
+ if(DIR&&!ok)setTimeout(()=>alert('Sincroniza la carpeta para realizar el cambio.'),50)}
 function kard(click,tit,sub){return `<div class="c k" onclick="${click}"><div class=kt><div class=kx><b>${X(tit)}</b><span>${sub}</span></div></div></div>`}
 let DP=Promise.resolve();function draw(){return DP=DP.then(drawI,drawI)}
 async function drawI(){
@@ -700,6 +735,7 @@ async function drawI(){
    <div class=c><b>Fotos (${F.length})</b><div class=r><button class=p onclick=abrirCam()>Cámara</button><button class=p onclick="$('#gal').click()">Galería</button></div>
    <input id=cam type=file accept="image/*" capture=environment hidden onchange=addFoto(this)><input id=gal type=file accept="image/*" multiple hidden onchange=addFoto(this)>
    <div class=g>${F.map((f,i)=>`<div class=ft><img src="${URL.createObjectURL(f.b)}" onclick="verFoto('${f.id}')"><button type=button class=fx aria-label="Borrar foto" onclick="delFoto('${f.id}')">✕</button>${X(rnom(R))}${i?'_'+(i+1):''}.jpg</div>`).join('')}</div></div>
+   ${t&&t.tramos.length>1?`<div class=c><label>Mover este registro a otro tramo<select id=mv><option value="">— elige tramo —</option>${t.tramos.map((n,i)=>i==R.g?'':`<option value="${i}">${X(n)}</option>`).join('')}</select></label><button onclick=moverR()>Mover registro</button></div>`:''}
    <div class=r><button class=d onclick=borrarR()>Borrar registro</button><button class=s onclick=guardarR()>Guardar registro</button></div>`;
  }
 }
