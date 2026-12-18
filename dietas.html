@@ -307,15 +307,14 @@ function monthText(k){
  return t}
 function mailHref(k){return "mailto:"+esc(S.set.mail||"")+"?subject="+encodeURIComponent("Revisión de dietas - "+mlabel(k))+"&body="+encodeURIComponent(monthText(k))}
 function sendMail(ev,k){
- var t=monthText(k),to=(S.set.mail||"").trim(),subj="Revisión de dietas - "+mlabel(k);
- if(!to){if(ev)ev.preventDefault();status("Escribe el correo de destino en Ajustes");return false}
- var href="mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(t);
- if(href.length<=1800)return true;
  if(ev)ev.preventDefault();
- try{navigator.clipboard.writeText(t)}catch(e){}
- var h2="mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent("(Pega aquí el resumen: ya está copiado)");
- status("Resumen copiado: pégalo en el correo",true);
- try{window.location.href=h2}catch(e){}
+ var t=monthText(k),to=(S.set.mail||"").trim(),subj="Revisión de dietas - "+mlabel(k);
+ if(!to){status("Escribe el correo de destino en Ajustes");return false}
+ var base="mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body=";
+ var href=base+encodeURIComponent(t);
+ if(href.length>1800){try{navigator.clipboard.writeText(t)}catch(e){}
+  href=base+encodeURIComponent("(Pega aquí el resumen: ya está copiado)");status("Resumen copiado: pégalo en el correo",true)}
+ try{(window.top||window).location.href=href}catch(e){try{window.open(href,"_top")}catch(e2){shareMonth(k)}}
  return false}
 window.sendMail=sendMail;
 async function shareMonth(k){var t=monthText(k);
