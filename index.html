@@ -2074,6 +2074,21 @@ setTimeout(window.hideIntro, 15000);
     b.classList.toggle('on', wideMode);
   }
 
+/* zoom con dos dedos: zoom real de la cámara; la foto sale con el mismo zoom que se ve */
+let CZ=1;
+function camZoomCaps(){const t=camTrack();try{const c=t&&t.getCapabilities&&t.getCapabilities();return c&&c.zoom?c.zoom:null}catch(_){return null}}
+{const st=document.querySelector('.cam-stage'),zb=document.createElement('div');
+ zb.style.cssText='position:absolute;top:calc(76px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:4px 12px;border-radius:14px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1';st.appendChild(zb);st.style.touchAction='none';
+ let tz=0;const msg=x=>{zb.textContent=x;zb.style.opacity=1;clearTimeout(tz);tz=setTimeout(()=>{zb.style.opacity=0},1200)};
+ async function setZ(z){const t=camTrack(),c=camZoomCaps();if(!t)return;if(!c)return msg('Este móvil no permite zoom');
+  z=Math.max(c.min,Math.min(c.max,z));try{await t.applyConstraints({advanced:[{zoom:z}]});CZ=z}catch(e){return}
+  if(c.min<1){wideMode=z<1;renderWideBtn()}msg((Math.round(z*10)/10)+'×')}
+ const P=new Map();let d0=0,z0=1,busy=false,want=null;
+ const dist=()=>{const a=[...P.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+ async function go(){if(busy)return;busy=true;while(want!=null){const z=want;want=null;await setZ(z)}busy=false}
+ st.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==2){d0=dist();z0=CZ}});
+ st.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==2&&d0>0){want=z0*dist()/d0;go()}});
+ const up=e=>{P.delete(e.pointerId);if(P.size<2)d0=0};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up)}
   async function startCamStream(){
     stopCamStream();
     const res = { width:{ ideal:2560 }, height:{ ideal:1440 } };
@@ -2110,6 +2125,7 @@ setTimeout(window.hideIntro, 15000);
     try{ await v.play(); }catch(_){}
     renderTorchBtn();
     renderWideBtn();
+    try{ CZ = camTrack().getSettings().zoom || 1; }catch(_){}
     if(flashMode === 'on') await setTorch(true);
   }
 
@@ -2135,9 +2151,27 @@ setTimeout(window.hideIntro, 15000);
     stopCamStream();
   }
 
+  // Foto a máxima resolución del sensor (ImageCapture); se pasa por canvas para normalizar la orientación.
+  // Si no está disponible, se usa el fotograma del vídeo.
+  async function fotoAlta(){
+    try{
+      const t = camTrack();
+      if(!t || typeof ImageCapture === 'undefined') return null;
+      const ic = new ImageCapture(t);
+      const o = {};
+      try{ const pc = await ic.getPhotoCapabilities(); if(pc.imageWidth && pc.imageWidth.max) o.imageWidth = Math.min(pc.imageWidth.max, 4096); }catch(_){}
+      try{ const z = t.getSettings && t.getSettings().zoom; if(z) o.zoom = z; }catch(_){}
+      const b = await ic.takePhoto(o), bm = await createImageBitmap(b), c = document.createElement('canvas');
+      c.width = bm.width; c.height = bm.height;
+      c.getContext('2d').drawImage(bm, 0, 0);
+      return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.92));
+    }catch(e){ console.warn('Foto alta resolución no disponible', e); return null; }
+  }
+
   function capturarFoto(){
     const v = $('cam-video');
     if(!v.videoWidth) return; // el visor aún no está listo
+    const hp = fotoAlta();
     const canvas = document.createElement('canvas');
     canvas.width = v.videoWidth;
     canvas.height = v.videoHeight;
@@ -2149,14 +2183,15 @@ setTimeout(window.hideIntro, 15000);
     requestAnimationFrame(() => requestAnimationFrame(() => fl.classList.remove('on')));
     if(navigator.vibrate) navigator.vibrate(25);
 
-    canvas.toBlob(blob => {
+    canvas.toBlob(async fb => {
+      const blob = (await hp) || fb;
       if(!blob) return;
       const d = new Date();
       const pad = n => String(n).padStart(2,'0');
       const name = 'foto_' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '_' +
                    Math.random().toString(36).slice(2,5) + '.jpg';
       addFotos([new File([blob], name, { type: 'image/jpeg' })]);
-    }, 'image/jpeg', 0.9);
+    }, 'image/jpeg', 0.92);
   }
 
   // Con flash «auto» la linterna se enciende un instante antes de la foto y se apaga después

@@ -62,7 +62,7 @@ button.s{background:transparent;color:var(--ok);border-color:var(--ok)}
 #out button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
 #out button.p{background:var(--ac);border-color:transparent}
 .w{color:var(--warn);font-weight:600}b.ok{color:var(--ok);font-size:1.15em}
-#pdf-overlay{display:none;position:fixed;inset:0;z-index:100001;background:var(--bg);flex-direction:column}#pdf-overlay.show{display:flex}
+#pdf-overlay{display:none;position:fixed;inset:0;z-index:100001;background:var(--bg);flex-direction:column}#pdf-overlay.show{display:flex}.vo{display:none}#pdf-overlay.ver .vo{display:inline-block}#pdf-overlay.ver .pbar button:not(.vo):not(:first-child){display:none}#pdf-overlay.ver #pdf-chips{display:none}
 .pbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-items:center;border-bottom:1px solid var(--bd)}.pbar button{padding:6px 10px}.pbar button:disabled{opacity:.4}
 #pdf-chips{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;white-space:nowrap}#pdf-chips button{flex:none;padding:5px 10px;font-size:13px}#pdf-chips button.ok{background:#1f9d55;color:#fff;border-color:transparent}#pdf-chips button.ok.p{box-shadow:0 0 0 2px #fff,0 0 0 4px #1a5fd0}#pdf-st{font-size:12px;color:var(--mut);padding:2px 8px}
 #pdf-pages{flex:1;overflow:auto;background:#777;touch-action:none;-webkit-user-select:none;user-select:none}.pw{position:relative;margin:8px 0;background:#fff}.pw canvas,.pw svg{position:absolute;inset:0;width:100%;height:100%;display:block}.mv svg{touch-action:none}
@@ -78,7 +78,7 @@ input:not([type=email]):not([type=password]),textarea{text-transform:uppercase}i
 #nota{display:none;position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.6);overflow:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 12px 20px}#nota.show{display:block}
 </style></head><body>
 <header id="h"></header><div id="fsb" onclick="bannerFs()"></div><main id="m"></main><div id="out"></div>
-<div id="pdf-overlay"><div class="pbar"><button onclick="pdfCerrar()">✕</button><button onclick="pdfZ(.85)">A−</button><button onclick="pdfZ(1.18)">A+</button><button id="pdf-mv" onclick="pdfMover()">Mover</button><button id="pdf-del" onclick="pdfQuitar()" disabled>Quitar</button><button onclick="notaAbrir()">Recuadro</button><button class="p" onclick="pdfExporta()">Guardar</button></div><div id="pdf-st"></div><div id="pdf-chips"></div><div id="pdf-pages"></div></div><input id="pdf-file" type="file" accept="application/pdf" hidden>
+<div id="pdf-overlay"><div class="pbar"><button onclick="pdfCerrar()">✕</button><button class="vo" onclick="pdfZoom(1/1.5)">−</button><button class="vo" onclick="pdfZoom(1.5)">+</button><button class="vo" onclick="pdfZoom(0)">1×</button><button onclick="pdfZ(.85)">A−</button><button onclick="pdfZ(1.18)">A+</button><button id="pdf-mv" onclick="pdfMover()">Mover</button><button id="pdf-del" onclick="pdfQuitar()" disabled>Quitar</button><button onclick="notaAbrir()">Recuadro</button><button class="p" onclick="pdfExporta()">Guardar</button></div><div id="pdf-st"></div><div id="pdf-chips"></div><div id="pdf-pages"></div></div><input id="pdf-file" type="file" accept="application/pdf" hidden>
 <div id="nota"><div class="c"><b>Recuadro del plano</b><label>Técnico 1<input id="nt1" autocomplete="off"></label><label>Técnico 2<input id="nt2" autocomplete="off"></label><label>Fecha<input id="nfe" type="date"></label><label>Texto<textarea id="ntx" rows="3"></textarea></label><div class="r"><button onclick="notaCerrar()">Cancelar</button><button class="p" onclick="notaOk()">Aceptar</button></div></div></div>
 <div id="lb"><img id="lb-img" alt=""><button type="button" onclick="event.stopPropagation();cerrarFoto()">Cerrar</button></div>
 <div id="cam-overlay" role="dialog" aria-label="Cámara">
@@ -216,7 +216,7 @@ function motivos(r){const d=r.d,m=[];
  if(d['Poste entre maleza']=='SI')m.push('Entre maleza');
  if(d['Solicitud a conservación (<50m carretera)']=='SI')m.push('Solicitud a conservación');
  }else{
- if(d['Señalización'])m.push('Requiere: '+d['Señalización']);
+ if(d['Señalización'])m.push(d['Señalización']);
  if(d[PRIV2]=='SI')m.push('Propiedad privada o comunidad'+(d[NOM]?': '+d[NOM]:'')+(d[GPS]?' ('+d[GPS]+')':''));
  }
  return m}
@@ -236,7 +236,7 @@ function parrafo(r,nF){
  const g=d[po?PRIV:PRIV2]=='SI'?(d[GPS]||'').trim():'';
  if(!cl.length&&!o)return null;
  if(po&&cl.length){if(d[ALT]=='SI')ex.push('poste en altura (>8 m)');if(d['Poste entre maleza']=='SI')ex.push('entre maleza');if(d['Solicitud a conservación (<50m carretera)']=='SI')ex.push('requiere solicitud a conservación')}
- if(!po&&d['Señalización']&&cl.length)ex.push('requiere '+d['Señalización'].toLowerCase());
+ if(!po&&d['Señalización']&&cl.length)ex.push(d['Señalización'].toLowerCase());
  let t='**'+lab+'**'+(cl.length?' '+cl.join(' y ')+'.':'');
  if(o){o=o.replace(OBS_NEG,m=>'**'+m+'**');t+=cl.length?' '+punto(cap(o)):': '+punto(o)}
  if(g)t+=' Coordenadas: '+g+'.';
@@ -274,11 +274,28 @@ async function compartir(b,nm,tp){const f=new File([b],nm,{type:tp||b.type||'app
 /* crea solo el informe Word (de un tramo o de toda la trasmisión), lo guarda en su carpeta y ofrece compartirlo */
 let INF=null;
 async function crearInforme(tid,g){const t=T.find(x=>x.id==tid);if(!t)return;
- const R=(await all('r')).filter(r=>r.t==t.id),F=await all('f'),tramos=(g==null?t.tramos.map((_,i)=>i):[g]).map(i=>[t.tramos[i],R.filter(r=>r.g==i).sort((a,b)=>a.ts-b.ts)]);
- const nm='Informe_incidencias_'+safe(g==null?t.nombre:t.tramos[g])+'.docx',b=docx(t,tramos,F);let gd=null;
- try{gd=await fs(async()=>escribe(await getDir(g==null?[t.nombre]:[t.nombre,t.tramos[g]]),nm,b))}catch(e){console.warn(e)}
- INF=new File([b],nm,{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
- $('#out').innerHTML=`<div style="width:100%;text-align:center">${X(nm)} listo${gd?' · guardado en la carpeta':''}</div><button class=p onclick="compartir(INF,INF.name,INF.type)">Compartir</button><button onclick="save(INF,INF.name)">Descargar</button><button onclick="$('#out').innerHTML=''">Cerrar</button>`}
+ if(!t.provincia){const pv=prompt('Provincia de esta trasmisión (ej. MALAGA)');if(pv){t.provincia=pv.trim().toUpperCase();await put('t',t)}}
+ const R=(await all('r')).filter(r=>r.t==t.id),F=await all('f'),files=[],base=safe(t.nombre);
+ R.forEach(r=>{if(!r.d['Provincia'])r.d['Provincia']=t.provincia||''});
+ /* mismos archivos y mismas rutas que «Crear Zip», pero escritos directamente en la carpeta (las fotos ya se guardan allí al hacerlas) */
+ for(const gi of g==null?t.tramos.map((_,i)=>i):[g]){
+  const tn=safe(t.tramos[gi]),rs=R.filter(r=>r.g==gi).sort((a,b)=>a.ts-b.ts),dir=`${base}/${tn}/`;
+  files.push([dir+tn+'.xlsx',xlsx(rs,t)],[dir+'Informe_incidencias_'+tn+'.docx',docx(t,[[t.tramos[gi],rs]],F)]);
+  for(const r of rs){if(tipoDe(r)=='CR'&&r.parte===crSig(r)){const pb=await get('c','parte_'+r.id);if(pb)files.push([dir+safe(rnom(r))+'/'+crNom(r),pb.b])}}
+ }
+ {const pa=await get('c','pdfA_'+t.id),po=await get('c','pdf_'+t.id);
+  if(pa&&pa.b)files.push([base+'/'+pa.name,pa.b]);else if(po&&po.b)files.push([base+'/'+safe(po.name)+'.pdf',po.b])}
+ if(g==null)files.push([base+'/Informe_incidencias_'+base+'.docx',docx(t,t.tramos.map((n,i)=>[n,R.filter(r=>r.g==i).sort((a,b)=>a.ts-b.ts)]),F)]);
+ const L=[];for(const [path,d] of files)L.push([path,await d]);
+ const gd=await fs(async()=>{for(const [path,d] of L){const a=path.split('/'),name=a.pop();await escribe(await getDir(a),name,d)}},180000);
+ /* sin carpeta del móvil: se ofrece el Word y el Excel del tramo para compartir o descargar */
+ if(gd){$('#out').innerHTML=`<div style=\"width:100%;text-align:center\">Informe creado · ${L.length} archivos guardados en la carpeta</div><button onclick=\"$('#out').innerHTML=''\">Cerrar</button>`;return}
+ const tp={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+ INF=L.filter(([n])=>/\.(docx|xlsx)$/.test(n)).slice(0,2).map(([n,d])=>new File([d],n.split('/').pop(),{type:tp[n.split('.').pop()]}));
+ $('#out').innerHTML=`<div style=\"width:100%;text-align:center\">Informe listo · no se ha podido guardar en la carpeta</div><button class=p onclick=\"compartirInf()\">Compartir</button><button onclick=\"descargarInf()\">Descargar</button><button onclick=\"$('#out').innerHTML=''\">Cerrar</button>`}
+/* compartir / descargar el informe Word y el Excel a la vez */
+async function compartirInf(){try{if(navigator.canShare&&navigator.canShare({files:INF})){await navigator.share({files:INF,title:INF[0].name});return}}catch(e){if(e&&e.name=='AbortError')return}descargarInf()}
+function descargarInf(){INF.forEach((f,i)=>setTimeout(()=>save(f,f.name),i*500))}
 async function exportar(t,g){
  if(!t.provincia){const pv=prompt('Provincia de esta trasmisión (ej. MALAGA)');if(pv){t.provincia=pv.trim().toUpperCase();await put('t',t)}}
  const R=(await all('r')).filter(r=>r.t==t.id),F=await all('f'),files=[],base=safe(t.nombre);
@@ -425,7 +442,7 @@ async function compZ(){const r=await compartirZip(LAST,LASTP);if(r!==true)$('#ou
 function entregar(b,n,gd){LAST=new File([b],n,{type:'application/zip'});$('#out').innerHTML=`<div style="width:100%;text-align:center">${X(n)} listo${gd?' · guardado en la carpeta':''}</div>${gd?'':'<button class=p onclick="compZ()">Compartir</button>'}<button onclick="$('#out').innerHTML=''">Cerrar</button>`}
 
 /* ---------- fotos ---------- */
-async function reduce(file){const bm=await createImageBitmap(file),s=Math.min(1,1920/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=bm.width*s;c.height=bm.height*s;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}
+async function reduce(file){const bm=await createImageBitmap(file),s=Math.min(1,3200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=bm.width*s;c.height=bm.height*s;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/jpeg',.92))}
 async function addFoto(inp){for(const f of inp.files){const b=await reduce(f),rec={id:uid(),r:R.id,b,ts:Date.now()};await put('f',rec);await fsFoto(rec.r,rec.id)}draw()}
 async function delFotoRec(id){const f=(await all('f')).find(x=>x.id==id);await del('f',id);if(f)await fsBorraFoto(f)}
 async function delFoto(id){if(confirm('¿Borrar foto?')){await delFotoRec(id);draw()}}
@@ -463,6 +480,21 @@ async function renderStrip(){const F=(await all('f')).filter(f=>f.r==R.id).sort(
  st.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar foto?'))return;await delFotoRec(b.dataset.rm);renderStrip()});
  st.scrollLeft=1e6;$('#cam-count').textContent=F.length+(F.length==1?' foto':' fotos')}
 function stopCamStream(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('#cam-video').srcObject=null}
+/* zoom con dos dedos: zoom real de la cámara; la foto sale con el mismo zoom que se ve */
+let CZ=1;
+function camZoomCaps(){const t=camTrack();try{const c=t&&t.getCapabilities&&t.getCapabilities();return c&&c.zoom?c.zoom:null}catch(_){return null}}
+{const st=document.querySelector('.cam-stage'),zb=document.createElement('div');
+ zb.style.cssText='position:absolute;top:calc(76px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:4px 12px;border-radius:14px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1';st.appendChild(zb);st.style.touchAction='none';
+ let tz=0;const msg=x=>{zb.textContent=x;zb.style.opacity=1;clearTimeout(tz);tz=setTimeout(()=>{zb.style.opacity=0},1200)};
+ async function setZ(z){const t=camTrack(),c=camZoomCaps();if(!t)return;if(!c)return msg('Este móvil no permite zoom');
+  z=Math.max(c.min,Math.min(c.max,z));try{await t.applyConstraints({advanced:[{zoom:z}]});CZ=z}catch(e){return}
+  if(c.min<1){wideMode=z<1;renderWideBtn()}msg((Math.round(z*10)/10)+'×')}
+ const P=new Map();let d0=0,z0=1,busy=false,want=null;
+ const dist=()=>{const a=[...P.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+ async function go(){if(busy)return;busy=true;while(want!=null){const z=want;want=null;await setZ(z)}busy=false}
+ st.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==2){d0=dist();z0=CZ}});
+ st.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==2&&d0>0){want=z0*dist()/d0;go()}});
+ const up=e=>{P.delete(e.pointerId);if(P.size<2)d0=0};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up)}
 async function startCamStream(){
  stopCamStream();const res={width:{ideal:2560},height:{ideal:1440}};
  camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:Object.assign({facingMode:{ideal:'environment'}},res)});
@@ -473,19 +505,22 @@ async function startCamStream(){
    if(w){wideAvail=true;if(wideMode&&t.getSettings().deviceId!==w.deviceId){const s2=await navigator.mediaDevices.getUserMedia({audio:false,video:Object.assign({deviceId:{exact:w.deviceId}},res)});camStream.getTracks().forEach(x=>x.stop());camStream=s2}}}
  }catch(e){console.warn('Gran angular no disponible',e)}
  const v=$('#cam-video');v.srcObject=camStream;try{await v.play()}catch(_){}
- renderTorchBtn();renderWideBtn();if(flashMode==='on')await setTorch(true)}
+ renderTorchBtn();renderWideBtn();try{CZ=camTrack().getSettings().zoom||1}catch(_){}if(flashMode==='on')await setTorch(true)}
 async function abrirCam(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return $('#cam').click();
  try{await startCamStream();$('#cam-overlay').classList.add('show');camFrame(true);try{history.pushState(S,'');PUSHED=true}catch(e){}renderStrip()}
  catch(e){console.error(e);stopCamStream();$('#cam').click()}}
 function cerrarCam(fromPop){rafFin();$('#cam-overlay').classList.remove('show');camFrame(false);stopCamStream();
  if(PUSHED&&!fromPop){PUSHED=false;history.back()}PUSHED=false;Q.then(draw)}
-function capturarFoto(){const v=$('#cam-video');if(!v.videoWidth)return;
+/* foto a máxima resolución del sensor (ImageCapture); se pasa por canvas para normalizar la orientación. Si no está disponible, se usa el fotograma del vídeo */
+async function fotoAlta(){try{const t=camTrack();if(!t||typeof ImageCapture==='undefined')return null;const ic=new ImageCapture(t);let o={};try{const pc=await ic.getPhotoCapabilities();if(pc.imageWidth&&pc.imageWidth.max)o.imageWidth=Math.min(pc.imageWidth.max,4096)}catch(_){}try{const z=t.getSettings&&t.getSettings().zoom;if(z)o.zoom=z}catch(_){}
+ const b=await ic.takePhoto(o),bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92))}catch(e){console.warn('Foto alta resolución no disponible',e);return null}}
+function capturarFoto(){const v=$('#cam-video');if(!v.videoWidth)return;const hp=fotoAlta();
  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
  const fl=$('#cam-flash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
  if(navigator.vibrate)navigator.vibrate(25);
  const rid=R.id,ts=Date.now();
- c.toBlob(b=>{if(b){const rec={id:uid(),r:rid,b,ts};Q=Q.then(()=>put('f',rec)).then(renderStrip).then(()=>{fsFoto(rid,rec.id)})}},'image/jpeg',.9)}
+ c.toBlob(async fb=>{const b=(await hp)||fb;if(b){const rec={id:uid(),r:rid,b,ts};Q=Q.then(()=>put('f',rec)).then(renderStrip).then(()=>{fsFoto(rid,rec.id)})}},'image/jpeg',.92)}
 /* ráfaga con temporizador: espera elegida y luego 8 fotos, una cada 3 s */
 let RAF=0,rafT=null,rafW=null,rafA=null;
 function pitido(f,ms){try{const o=rafA.createOscillator();o.frequency.value=f;o.connect(rafA.destination);o.start();o.stop(rafA.currentTime+ms/1000)}catch(e){}}
@@ -615,15 +650,34 @@ function guarda(){const A=PA;if(!A)return;const pl={};A.it.forEach(i=>{if(i.nota
 /* abre el PDF guardado de la trasmisión (o pide subirlo la primera vez). gf = solo los postes de ese tramo; sin gf = todos los pendientes */
 async function abrirPdf(tid,gf){const t=T.find(x=>x.id==tid);if(!t)return;const rec=await get('c',pdfK(t));
  if(rec&&rec.b)return cargaPdf(t,rec,gf);PDFREQ={tid,gf};$('#pdf-file').click()}
+/* ver el plano PDF del recorrido (solo lectura: se ve con los postes ya colocados, sin poder moverlos ni cambiarlos) */
+async function verPdf(tid){const t=T.find(x=>x.id==tid);if(!t)return;const rec=await get('c',pdfK(t));
+ if(!(rec&&rec.b))return alert('Esta trasmisión aún no tiene PDF. Súbelo desde la pantalla de la trasmisión.');
+ return cargaPdf(t,rec,-1,true)}
+/* renombrar un tramo: se renombra también su carpeta en el móvil (se crea la nueva con todo y se retira la vieja) */
+async function renombrarTramo(tid,g){const t=T.find(x=>x.id==tid);if(!t||t.tramos[g]===undefined)return;
+ const viejo=t.tramos[g];let nv=prompt('Nuevo nombre del tramo',viejo);if(nv==null)return;nv=nv.trim();if(!nv||nv===viejo)return;
+ if(t.tramos.some((x,i)=>i!=g&&safe(x).toLowerCase()===safe(nv).toLowerCase()))return alert('Ya hay otro tramo con ese nombre');
+ await fsAsegura();
+ if(DIR&&safe(viejo)!==safe(nv))await pendAdd([t.nombre],safe(viejo));
+ t.tramos[g]=nv;await put('t',t);
+ const ok=await fs(async()=>{await smLoad();const Rs=(await all('r')).filter(r=>r.t==t.id&&r.g==g),FA=await all('f');await getDir([t.nombre,nv]);
+  for(const r of Rs)await rawR(t,r,FA);
+  /* antes de retirar la carpeta vieja se comprueba que en la nueva está todo */
+  for(const r of Rs){const h=await getDir(rutaR(t,r));await h.getFileHandle('datos.txt');
+   for(const f of FA.filter(f=>f.r==r.id)){if(!f.fn)continue;let x;try{x=await(await h.getFileHandle(f.fn)).getFile()}catch(e){throw new Error('falta la foto '+f.fn+' en la carpeta nueva')}if(x.size!==f.b.size)throw new Error('la foto '+f.fn+' no se copió entera')}}
+  await pendRun()},900000);
+ draw();if(DIR&&!ok)setTimeout(()=>alert('Sincroniza la carpeta para realizar el cambio.'),50)}
 async function cambiarPdf(tid){if(!confirm('Se sustituirá el PDF de esta trasmisión y se borrarán los bocadillos ya colocados. ¿Seguir?'))return;PDFREQ={tid};$('#pdf-file').click()}
-async function cargaPdf(t,rec,gf){const box=$('#pdf-pages'),st=$('#pdf-st');
- $('#pdf-overlay').classList.add('show');camFrame(true);box.className='';box.innerHTML='';box.scrollTop=box.scrollLeft=0;st.textContent='Cargando PDF…';$('#pdf-chips').innerHTML='';$('#pdf-mv').classList.remove('p');
+async function cargaPdf(t,rec,gf,ver){const box=$('#pdf-pages'),st=$('#pdf-st');
+ $('#pdf-overlay').classList.add('show');$('#pdf-overlay').classList.toggle('ver',!!ver);camFrame(true);box.className='';box.innerHTML='';box.scrollTop=box.scrollLeft=0;st.textContent='Cargando PDF…';$('#pdf-chips').innerHTML='';$('#pdf-mv').classList.remove('p');
  try{if(!window.PDFLib)await js(LIB);if(!window.pdfjsLib){await js(PDFJS+'.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'.worker.min.js'}
   const bytes=new Uint8Array(await rec.b.arrayBuffer()),doc=await pdfjsLib.getDocument({data:bytes.slice()}).promise,f=await(await PDFLib.PDFDocument.create()).embedFont(PDFLib.StandardFonts.Helvetica),
    pr=(await get('c',plK(t)))||{id:plK(t),pl:{},z:0},ok=r=>pr.pl[r.id]&&pr.pl[r.id].pg<doc.numPages,
    rs=(await all('r')).filter(r=>r.t==t.id&&(ok(r)||gf==null||r.g==gf)).sort((a,b)=>a.g-b.g||a.ts-b.ts);
   PA={t,pr,name:rec.name,bytes,f,pg:[],sel:null,zm:1,z:pr.z||8,dirty:0,it:rs.map(r=>{const p=ok(r)&&pr.pl[r.id];return p?{r,txt:ptxt(r),pg:p.pg,ax:p.ax,ay:p.ay,dx:p.dx,dy:p.dy,n:1,old:1}:{r,txt:ptxt(r),pg:0,ax:null,n:0}}),RQ:Promise.resolve()};
   if(pr.nota)PA.it.unshift(notaItem(pr.nota));
+  if(ver)PA.ver=1;
   PA.io=new IntersectionObserver(es=>es.forEach(e=>{const g=PA&&PA.pg[+e.target.dataset.p];if(!g)return;if(e.isIntersecting){pdfRender(g);detalle()}else{g.cv.width=g.cv.height=0;g.done=false;if(g.dc){g.dc.remove();g.dc=null}}}),{root:box,rootMargin:'800px 0px'});
   for(let n=1;n<=doc.numPages;n++){st.textContent='Leyendo página '+n+' de '+doc.numPages+'…';
    const p=await doc.getPage(n),vp=p.getViewport({scale:1}),w=document.createElement('div');
@@ -633,7 +687,7 @@ async function cargaPdf(t,rec,gf){const box=$('#pdf-pages'),st=$('#pdf-st');
   /* sin búsqueda automática: el usuario elige cada registro de la lista y toca en el plano dónde colocarlo */
   PA.it.forEach(i=>{lay(i);if(!i.old){i.dx=PA.z;i.dy=-(i.h+PA.z*2)}});
   const ya=PA.it.filter(i=>i.old).length,pend=PA.it.length-ya;
-  st.textContent=(pend?'Elige un registro de la lista y toca en el plano dónde colocar su bocadillo. ':'No hay registros por colocar. ')+(ya?ya+' ya colocados se mantienen (en verde en la lista). ':'')+'Pellizca para hacer zoom.';pinta();detalle()}
+  st.textContent=(pend?'Elige un registro de la lista y toca en el plano dónde colocar su bocadillo. ':'No hay registros por colocar. ')+(ya?ya+' ya colocados se mantienen (en verde en la lista). ':'')+'Pellizca para hacer zoom.';if(ver)st.textContent='Plano del recorrido · pellizca para hacer zoom y arrastra para moverte';pinta();detalle()}
  catch(e){console.error(e);st.textContent='Error: '+(e.message||e)}}
 function pdfRender(g){if(!PA||g.done||g.busy)return;g.busy=true;const A=PA;A.RQ=A.RQ.then(async()=>{try{const v=g.p.getViewport({scale:Math.min(1.5,1600/g.vw)});g.cv.width=v.width;g.cv.height=v.height;await g.p.render({canvasContext:g.cv.getContext('2d'),viewport:v}).promise;g.done=true}catch(e){console.warn(e)}g.busy=false})}
 /* nitidez con zoom: además del plano completo a baja resolución, se dibuja a resolución real solo la parte visible de cada página */
@@ -675,7 +729,7 @@ async function pdfExporta(auto){const A=PA;if(!A)return;const{PDFDocument,Standa
  try{await put('c',{id:'pdfA_'+A.t.id,b,name:nm,ts:Date.now()})}catch(e){console.warn('copia pdf anotado',e)}
  A.dirty=0;if(!auto){PSH=new File([b],nm,{type:'application/pdf'});$('#pdf-st').innerHTML='Listo: '+X(nm)+(gd?' · guardado también en la carpeta de la trasmisión':'')+' <button onclick="compartir(PSH,PSH.name,\'application/pdf\')">Compartir</button>'}}
 function selBB(k){const A=PA;if(!A||!A.it[k])return;if(A.sel===k){A.sel=null;pinta();$('#pdf-st').textContent='';return}A.sel=k;pinta();$('#pdf-st').textContent='Seleccionado: '+A.it[k].r.nombre+' — pulsa Quitar, o toca el plano para recolocarlo'}
-function pdfTap(x,y){const A=PA;if(!A)return;const el=document.elementFromPoint(x,y),bb=el&&el.closest&&el.closest('.bb');
+function pdfTap(x,y){const A=PA;if(!A||A.ver)return;const el=document.elementFromPoint(x,y),bb=el&&el.closest&&el.closest('.bb');
  if(bb&&(A.sel==null||A.it[A.sel].ax!=null)){selBB(+bb.dataset.k);return}
  if(A.sel==null)return;
  const sv=el&&el.closest&&el.closest('svg[data-p]');if(!sv)return;
@@ -773,9 +827,9 @@ async function drawI(){
  }else if(S.v=='g'){
   const rs=(await all('r')).filter(r=>r.t==t.id&&r.g==S.g).sort((a,b)=>a.ts-b.ts),F=await all('f');
   h.innerHTML=back+`<b>${X(t.nombre)} · ${X(t.tramos[S.g])}</b>`;
-  m.innerHTML=`<div class=c><select id=rt onchange=tipoForm()>${TIPOS.map(t=>`<option>${t}</option>`).join('')}</select><div class=af id=rnw><input id=rn inputmode=text autocomplete=off placeholder="Número de poste" oninput="this.value=$('#rt').value=='Poste'?limpiaNum(this.value):limpiaReg(this.value)"></div><div class=af id=raw><span class=pf>(</span><input id=ra inputmode=text autocomplete=off placeholder="Altura (ej. 9C)" oninput="this.value=limpiaAlt(this.value)"><span class=sf>)</span></div><div class=af><span class=pf>ID</span><input id=ri inputmode=text autocomplete=off placeholder="Número ID" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div><button class=p onclick=nuevoReg()>+ Añadir registro</button></div>`+
+  m.innerHTML=`<p><button onclick="verPdf('${t.id}')">Ver PDF</button></p><div class=c><select id=rt onchange=tipoForm()>${TIPOS.map(t=>`<option>${t}</option>`).join('')}</select><div class=af id=rnw><input id=rn inputmode=text autocomplete=off placeholder="Número de poste" oninput="this.value=$('#rt').value=='Poste'?limpiaNum(this.value):limpiaReg(this.value)"></div><div class=af id=raw><span class=pf>(</span><input id=ra inputmode=text autocomplete=off placeholder="Altura (ej. 9C)" oninput="this.value=limpiaAlt(this.value)"><span class=sf>)</span></div><div class=af><span class=pf>ID</span><input id=ri inputmode=text autocomplete=off placeholder="Número ID" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div><button class=p onclick=nuevoReg()>+ Añadir registro</button></div>`+
    rs.map(r=>`<div class="c i" onclick="go({v:'r',t:'${t.id}',g:${S.g},r:'${r.id}'})"><span>${X(pref(r)+r.nombre)}${completo(r)?' <b class=ok>✓</b>':''}</span><small>${tipoDe(r)} · ${F.filter(f=>f.r==r.id).length} fotos</small></div>`).join('')+
-   `<p><button onclick="abrirPdf('${t.id}',${S.g})">Añadir los postes de este tramo al plano PDF</button></p><div class=r style="margin:14px 0"><button class=p onclick="crearInforme('${t.id}',${S.g})">Crear Informe tramo</button><button class=p onclick="exportar(T.find(x=>x.id=='${t.id}'),${S.g})">Crear Zip tramo</button></div>`;
+   `<p><button onclick="abrirPdf('${t.id}',${S.g})">Añadir los postes de este tramo al plano PDF</button></p><div class=r style="margin:14px 0"><button class=p onclick="crearInforme('${t.id}',${S.g})">Crear Informe tramo</button><button class=p onclick="exportar(T.find(x=>x.id=='${t.id}'),${S.g})">Crear Zip tramo</button></div><p><button onclick="renombrarTramo('${t.id}',${S.g})">Renombrar tramo</button></p>`;
  }else if(S.v=='p'){
   R=(await all('r')).find(r=>r.id==S.r);await crPre(R);const nuevoP=!PS||PS.id!=R.id;if(nuevoP)PS={id:R.id,d:JSON.parse(JSON.stringify(R.d)),parte:R.parte,pdf:await get('c','parte_'+R.id)};const d=R.d,rc=crRec();
   const sel=(k,ops)=>`<select data-k=${k}><option value="">—</option>${ops.map(o=>`<option${d[CRK[k]]==o?' selected':''}>${X(o)}</option>`).join('')}</select>`,
