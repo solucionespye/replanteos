@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volcado Survey</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+#vpop{position:fixed;z-index:1000;min-width:240px;max-height:260px;overflow:auto;background:Canvas;color:CanvasText;border:1px solid var(--b);border-radius:6px;box-shadow:0 4px 14px #0005}#vpop div{padding:7px 10px;cursor:pointer;font-size:14px;line-height:1.2}#vpop div.on,#vpop div:hover{background:var(--ac);color:#fff}#vpop[hidden]{display:none}
+input:not([type]),input[type=text],input[type=search]{text-transform:uppercase}
+:root{color-scheme:light dark;--b:#8884;--ok:#1a7f37;--ac:#0b57d0;--gr:#1f8a3d}
+*{box-sizing:border-box}body{font:14px system-ui,Arial,sans-serif;margin:0;padding:10px 16px;max-width:none;margin:0}
+h1{font-size:18px;margin:4px 0}input,select,button{font:inherit;padding:6px;border:1px solid var(--b);border-radius:6px;background:transparent;color:inherit;min-width:0}
+button{cursor:pointer;background:var(--gr);color:#fff;border:0;padding:7px 12px}button.s{background:transparent;color:inherit;border:1px solid var(--b)}
+.bar{margin:8px 0;padding:8px 10px;border:1px solid var(--b);border-radius:10px}
+.bar label,.f label{display:flex;flex-direction:column;font-size:11px;gap:2px;opacity:.9}
+.t{font-weight:600;font-size:13px;margin:0 0 6px}.t small{font-weight:400;opacity:.65;margin-left:6px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px 8px;align-items:end}
+.g input,.g select{width:100%}.g .w2{grid-column:span 2}.g .w3{grid-column:1/-1}
+.act{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.act button{padding:10px 12px}
+.g>.act{grid-column:span 2}
+button.d{color:#d33;border-color:#d336;background:transparent}
+.fb{display:flex;flex-direction:column;gap:8px}.fb input[type=file]{width:100%}
+.ex{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.ex button{flex:1 1 220px;padding:11px 12px}
+.nv summary{cursor:pointer;font-weight:600;font-size:13px}
+@media (max-width:700px){.g>.act{grid-column:1/-1}.fb .act{grid-template-columns:1fr 1fr}.fb .act #dir{grid-column:1/-1}.g .w2{grid-column:1/-1}button,input,select{font-size:16px}}
+.top{position:sticky;top:0;background:Canvas;z-index:5;padding-bottom:4px}
+@media (max-width:900px),(max-height:760px){.top{position:static}}
+.r{border:1px solid var(--b);border-radius:8px;padding:6px 8px;margin:6px 0}.r.on{border-left:5px solid var(--ac)}.r.ok{border-left:5px solid var(--ok)}
+.a{display:block;margin-bottom:4px}.f{display:flex;flex-wrap:wrap;gap:6px}.r>.f{padding-right:50px}.f input[type=number]{width:56px}.f .o{flex:1;min-width:40px}
+.f .pm{display:flex;flex-wrap:wrap;gap:2px 10px;flex:1 1 100%;font-size:12px;align-items:center}.f .pm>span{font-size:11px;opacity:.9}.f .pm label{flex-direction:row;align-items:center;gap:3px;font-size:12px}
+.n{font-size:11px;background:var(--gr);color:#fff;border-radius:4px;padding:0 4px;margin-left:6px}#dirs.w{color:#f5a524;cursor:pointer}#msg{font-size:12px;opacity:.8}
+</style></head><body>
+<div class="top"><h1>Volcado Survey → Excel <small style="opacity:.6;font-weight:400">v2</small></h1>
+<div class="bar fb"><input type="file" id="file" accept=".xlsx"><select id="xl" hidden style="width:100%"></select><span id="cnt"></span><span id="plst" style="display:block"></span>
+<div class="act"><button class="s" id="dir">Cambiar carpeta del móvil</button></div><span id="dirs"></span><div class="act"><button class="s" id="bk" title="Descarga una copia del progreso (.json)">Crear copia</button><button class="s" id="rs" title="Cargar un progreso .json">Cargar copia.json</button></div><input type="file" id="rsf" accept=".json" hidden>
+<div class="ex"><button id="exp" disabled>Descargar Excel con líneas volcadas</button><label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="usef" checked>Con fórmulas</label></div></div>
+<div class="bar" id="defs" hidden><div class="t">Fijos del plano<small>plano → operadores → fecha</small></div><div class="g">
+<label>Plano censo<input id="d_pla" list="dl_pla" size="6" placeholder="02.34"></label><label>Planos realizados<select id="d_plsel"></select></label><label>Operadores<select id="d_ope"></select></label><label>Fecha censo<input type="date" id="d_fec"></label><label>Autor censo<input id="d_aut" list="dl_aut" size="14"></label></div></div>
+<div class="bar" id="flt" hidden><div class="t">Variables de la calle<small>calle → tipo vía → números → hogares → locales → instalación → observaciones</small></div><div class="g">
+<label class="w2">Calle<input id="f_vq" placeholder="escribe parte del nombre y elige" autocomplete="off"></label><select id="f_via" hidden></select><label>Tipo de vía<select id="f_tv"></select></label><label>Nº (ej. 2-36)<input id="f_n" size="9" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="2-36 · 1 5 9 · 1.5.9"></label><label>Pares/impares<select id="f_p"><option value="">Todos</option><option value="p">Pares</option><option value="i">Impares</option></select></label>
+<label>Hogares<input type="number" min="0" id="d_hog" inputmode="numeric"></label><label>Locales<input type="number" min="0" id="d_loc" inputmode="numeric"></label><label class="w2">Tipo de instalación (permiso)<select id="d_per"></select></label><label class="w2">Observaciones<input id="d_obs" list="dl_obs" size="14"></label>
+<label>Buscar en la lista<input id="f_q" placeholder="calle o nº"></label><label>Ver<select id="f_est"><option value="p">Pendientes</option><option value="v">Volcadas</option><option value="t">Todas</option></select></label>
+<div class="act"><button id="ap" title="Con una calle elegida: crea las fincas del rango que no existan y copia a todas las fincas visibles el permiso de la calle y los Valores por defecto (solo los campos rellenados)">Copiar a fincas</button><button class="d" id="bn" title="Quita las fincas NUEVAS (creadas por la app) de la calle elegida; no toca las del Excel">Borrar</button></div></div></div>
+<details class="bar nv"><summary>+ Finca nueva (números 1-99999, pares/impares)</summary><div class="f" style="margin-top:6px"><label>Tipo vía<select id="n_tv"></select></label><label>Nombre vía<input id="n_nv" list="dl_via"></label><label>Nº o rango (1-99999)<input id="n_num" size="16" inputmode="numeric" autocomplete="off" placeholder="5 · 2-36 · 1 5 9 · 1.5.9"></label><label>Números<select id="n_par"><option value="">Todos</option><option value="p">Solo pares</option><option value="i">Solo impares</option></select></label><label>CP<input id="n_cp" size="6"></label><label>GESCAL 12<input id="n_g" size="14" placeholder="GESCAL DESCONOCIDO"></label><button id="n_add">Añadir</button></div></details>
+<div id="msg"></div></div>
+<div id="list"></div><button class="s" id="more" hidden>Mostrar más</button>
+<datalist id="dl_pla"></datalist><datalist id="dl_aut"></datalist><datalist id="dl_via"></datalist>
+<datalist id="dl_obs"><option>2 PLANTAS<option>3 PLANTAS<option>4 PLANTAS<option>SINGULAR / <option>ALTAS POR ARQ<option>NO FO<option>DUMMY DE </datalist>
+<script>
+const PERM=["ALTAS POR AEREO","AZOTEA","CHALET ICT","EN CONSTRUCCION","FACHADA","INTERIOR","MIXTO","PATIO","PEDESTAL","POSTE"];
+const PERMX=PERM;
+const OPER=["MV","MV/OR","MV/MM","MV/JZ","MV/OTROS","MV/OR/OTROS","MV/MM/OTROS","MV/JZ/OTROS","MV/MM/OR/OTROS","MV/MM/JZ/OTROS","MM","MM/OR","MM/JZ","MM/OTROS","MM/OR/OTROS","MM/JZ/OTROS","OR","OR/JZ","OR/OTROS","OR/JZ/OTROS","OTROS","NO FO"];
+const EST={"ALTAS POR AEREO":"NO APLICA","AZOTEA":"EN GESTION","CHALET ICT":"EN GESTION","EN CONSTRUCCION":"EN GESTION","FACHADA":"NO REQUIERE","INTERIOR":"EN GESTION","MIXTO":"EN GESTION","PATIO":"EN GESTION","PEDESTAL":"NO REQUIERE","POSTE":"NO APLICA"};
+const AUTO={"EN CONSTRUCCION":"FECHA ENTREGA DE LLAVES DESCONOCIDA","MIXTO":"¿Tipo de Instalaciones que servician a la finca?"};
+const $=i=>document.getElementById(i),opts=(a,s)=>`<option value="">${s||''}</option>`+a.map(x=>`<option>${x}</option>`).join('');
+const calleP={};let allVias=[],wb,ws,H={},C={},NC=0,fname='',rows=[],recs={},shown=0,vis=[];
+const hn=(...n)=>{for(const x of n)if(H[x])return H[x]};
+const V=v=>v&&typeof v=='object'&&!(v instanceof Date)?(v.result??''):(v??'');
+const iso=d=>d instanceof Date?d.toISOString().slice(0,10):'';
+$('d_ope').innerHTML=opts(OPER);$('d_per').innerHTML=opts(PERM,'—');
+async function loadExcel(f){fname=f.name;curPla=null;$('msg').textContent='Leyendo…';
+ wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());ws=wb.worksheets[0];H={};NC=ws.getRow(1).cellCount;
+ ws.getRow(1).eachCell((c,i)=>H[String(c.value).trim()]=i);
+ C={hog:hn('NUM-DE-HOGARES'),loc:hn('NUM-DE-LOCALES'),per:hn('TIPO-DE-PERMISO'),fec:hn('FECHA-DE-CENSO'),obs:hn('OBSERVACIONES'),ope:hn('OPERADORES-PREVIOS'),pla:hn('PLANO CENSO','CENSUS-ZONE-MAP','PLANO'),aut:hn('AUTOR CENSO'),g12:hn('GESCAL 12')};
+ const miss=Object.keys(C).filter(k=>!C[k]);if(miss.length){$('msg').textContent='Faltan columnas: '+miss;return}
+ let nDup=0;rows=[];recs={};HID={};const vias=new Set,tv=new Set,cps=new Set,pla=new Set,aut=new Set;
+ for(let r=2;r<=ws.rowCount;r++){const w=ws.getRow(r),g=c=>V(w.getCell(c).value);if(!g(H['PROVINCIA']))continue;
+  const o={id:'b'+r,r,tv:g(H['TIPO-VIA']),via:g(H['NOMBRE-VIA']),num:g(H['NUM']),cp:g(H['CODIGO-POSTAL']),g12:g(C.g12)};
+  const x=['BIS-DUPLICADO','BLOQUE','PORTAL-PUERTA','LETRA-FINCA','ESCALERA'].map(h=>g(H[h])).filter(v=>v&&!/^-+$/.test(v)).join(' ');
+  o.ex={};XF.forEach(([h])=>{const v=g(H[h]);o.ex[h]=v&&!/^-+$/.test(v)?v.replace(/-+$/,''):''});
+  o.x=x;o.lbl=`${o.tv} ${o.via}, ${o.num} ${x}`;rows.push(o);vias.add(o.via);tv.add(o.tv);cps.add(o.cp);
+  if(g(C.hog)!==''){const ob=w.getCell(C.obs).value;recs[o.id]={vd:0,hog:g(C.hog),loc:g(C.loc),per:g(C.per),pm:g(C.per)?1:0,fec:iso(w.getCell(C.fec).value),obs:typeof ob=='string'?ob:'',ope:g(C.ope),pla:g(C.pla),aut:g(C.aut)};pla.add(g(C.pla));aut.add(g(C.aut))}}
+ {const a=await loadSaved();if(a.length)apply(a[a.length-1])}
+ {const gr={};rows.forEach(o=>{const k=(o.cp+'|'+o.lbl).toUpperCase().replace(/\s+/g,' ');(gr[k]=gr[k]||[]).push(o)});Object.values(gr).forEach(g=>{if(g.length<2)return;const keep=g.find(o=>recs[o.id])||g[0];g.forEach(o=>{if(o!==keep&&!recs[o.id]&&!HID[o.id]){HID[o.id]=1;nDup++}})})}
+ allVias=[...vias].sort();$('f_vq').value='';fillVias('');$('dl_via').innerHTML=allVias.map(v=>`<option>${v}`).join('');
+ $('n_tv').innerHTML=opts([...tv].sort());$('f_tv').innerHTML=opts([...tv].sort(),'(todos)');$('n_cp').value=[...cps][0]||'';
+ $('dl_pla').innerHTML=[...pla].filter(Boolean).map(v=>`<option>${v}`).join('');$('dl_aut').innerHTML=[...aut].filter(Boolean).map(v=>`<option>${v}`).join('');
+ $('defs').hidden=$('flt').hidden=false;$('exp').disabled=false;$('msg').textContent=nDup?nDup+' líneas repetidas del Excel ocultas (usa + si necesitas otra)':'';draw(true);if($('xl'))$('xl').value=[...$('xl').options].some(o=>o.value==fname)?fname:''}
+let srcFile=null,HID={},lastVia='';
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;srcFile=f;await loadExcel(f);copiaOriginal(f)};
+const XF=[['BIS-DUPLICADO','BIS-DUPLICADO',1],['BLOQUE','BLOQUE',3],['PORTAL-PUERTA','PORTAL-PUERTA',2],['LETRA-FINCA','LETRA-FINCA',1],['ESCALERA','ESCALERA',2]];
+const rowHTML=o=>{const q=recs[o.id]||{},nw=o.nw,pl=(q.per||'').split('/');return `<div style="position:relative" class="r ${q.hog!==undefined?(q.hog!==''&&q.per?'ok':'on'):''}" data-id="${o.id}"><b class="a"><button class="s" data-dup title="Duplicar esta tarjeta" style="position:absolute;top:6px;right:8px;padding:0 14px;font-size:22px;line-height:1.3;min-height:0">+</button>${o.lbl}${nw?'<span class="n">NUEVA</span>':''}<span class="n ex" style="background:#fc6;display:${q.per&&calleP[o.via]&&q.per!=calleP[o.via]?'':'none'}">EXCEPCIÓN</span></b><div class="f">
+<label>Hogares<input type="number" min="0" data-f="hog" value="${q.hog??''}"></label><label>Locales<input type="number" min="0" data-f="loc" value="${q.loc??''}"></label>
+<label>Tipo permiso<select data-f="per">${opts(PERM,'—')}</select></label><label>Operadores<select data-f="ope">${opts(OPER,'—')}</select></label>
+<label>Dummy<input type="checkbox" data-dummy ${/dummy/i.test(q.obs||'')?'checked':''}></label><label class="o">Observaciones<input data-f="obs" list="dl_obs" value="${(q.obs||'').replace(/"/g,'&quot;')}"></label>
+<label>Fecha<input type="date" data-f="fec" value="${q.fec||''}"></label><label>Plano<input data-f="pla" list="dl_pla" size="5" value="${q.pla||''}"></label><label>Autor<input data-f="aut" list="dl_aut" size="12" value="${q.aut||''}"></label>
+${XF.map(([h,l,m])=>`<label>${l}<input data-x="${h}" maxlength="${m}" placeholder="${'-'.repeat(m)}" size="${m+1}" autocomplete="off" style="text-transform:uppercase" value="${q.ex&&q.ex[h]!==undefined?q.ex[h]:(o.ex&&o.ex[h])||''}"></label>`).join('')}<button class="s" data-del title="Quitar volcado">✕</button><button class="s" data-rm title="Borrar esta tarjeta" style="position:absolute;right:8px;bottom:8px;color:#d33;border-color:#d336">✕</button></div></div>`};
+function parseNums(t){t=t.trim().replace(/\s*[-–]\s*/g,'-');if(!t)return null;const n=new Set;t.split(/[,;.\s]+/).filter(Boolean).forEach(x=>{const m=x.match(/^(\d{1,5})(?:-(\d{1,5}))?$/);if(!m)return;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let k=a;k<=b&&k<=99999;k++)n.add(k)});return n}
+function fillTV(){const v=$('f_via').value,cur=$('f_tv').value,l=[...new Set(rows.filter(r=>!v||r.via==v).map(r=>r.tv))].filter(Boolean).sort(),sig=v+'|'+l.join('|');
+ if($('f_tv').dataset.sig!==sig){$('f_tv').innerHTML=opts(l,'(todos)');$('f_tv').dataset.sig=sig}
+ $('f_tv').value=l.includes(cur)?cur:''}
+function draw(reset){fillTV();const v=$('f_via').value,q=$('f_q').value.toLowerCase(),e=$('f_est').value,ns=parseNums($('f_n').value),pp=$('f_p').value,tp=$('f_tv').value;
+ vis=rows.filter(o=>(!v||o.via==v)&&(!tp||o.tv==tp)&&(!ns||ns.has(+o.num))&&(!pp||+o.num%2==(pp=='p'?0:1))&&(!q||o.lbl.toLowerCase().includes(q))&&!HID[o.id]&&(e=='t'||(e=='v')==!!recs[o.id]));
+ if(ns){const ord=new Map();[...ns].forEach((k,i)=>ord.set(k,i));vis.sort((a,b)=>ord.get(+a.num)-ord.get(+b.num))}
+ if(reset)shown=100;const L=$('list');L.innerHTML=vis.slice(0,shown).map(rowHTML).join('');
+ L.querySelectorAll('.r').forEach(d=>{const q=recs[d.dataset.id];if(q){d.querySelector('[data-f=per]').value=q.per||'';d.querySelector('[data-f=ope]').value=q.ope||''}});
+ {const g=rango();if(g){const f=faltan(g);const hd=f.length?`<div class="r"><button id="mk">Crear ${f.length} fincas que faltan en ${g.v} (${$('f_n').value.trim()}${$('f_p').value=='p'?' pares':$('f_p').value=='i'?' impares':''})</button></div>`:(!vis.length?`<div class="r">${g.list.length?`Esas fincas ya existen en ${g.v}, pero no se ven con los filtros actuales (Ver, Tipo de vía o búsqueda).`:`Ningún número de ${$('f_n').value.trim()} es ${$('f_p').value=='p'?'par':'impar'}: pon «Pares/impares» en Todos.`}</div>`:'');
+  if(hd){L.insertAdjacentHTML('afterbegin',hd);const b=$('mk');if(b)b.onclick=autoCrear}}}
+ $('more').hidden=vis.length<=shown;cnt()}
+let curPla=null;
+function planoStats(){const m={};Object.values(recs).forEach(q=>{if(q.hog!==''&&q.per&&q.pla){const e=m[q.pla]||(m[q.pla]={n:0,u:0});e.n++;e.u+=(+q.hog||0)+(+q.loc||0)}});
+ const ks=Object.keys(m).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})),sel=$('d_plsel'),sig=ks.join('|');
+ if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML='<option value="">Planos realizados ('+ks.length+')</option>'+ks.map(k=>`<option value="${k.replace(/"/g,'&quot;')}">${k}</option>`).join('')}
+ const cur=$('d_pla').value.trim();sel.value=ks.includes(cur)?cur:'';
+ $('plst').innerHTML=cur?`<b>Plano ${cur}:</b> ${(m[cur]||{n:0}).n} fincas · ${(m[cur]||{u:0}).u} uuiis`:''}
+$('d_plsel').onchange=()=>{const v=$('d_plsel').value;if(v)$('d_pla').value=v;planoStats()};
+$('d_pla').addEventListener('input',planoStats);
+function cnt(){const n=Object.values(recs).filter(q=>q.hog!==''&&q.per).length;let nuevoPl=null;const d0=new Date(),hoy=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0'),pl=new Set;let gh=0,uu=0;Object.values(recs).forEach(q=>{if(q.hog!==''&&q.per){if(q.vd===undefined){q.vd=hoy;if((q.pla||'')!==curPla){curPla=q.pla||'';nuevoPl=curPla}}if(q.vd===hoy){gh++;uu+=(+q.hog||0)+(+q.loc||0);if(q.pla)pl.add(q.pla)}}});
+ if(nuevoPl!==null)autoXlsx(nuevoPl);
+ $('cnt').innerHTML=`${n} volcadas · ${Object.keys(recs).length-n} incompletas · ${rows.length} fincas · ${vis.length} en la lista<br><b>Volcado hoy:</b> ${pl.size} planos · ${gh} gescales · ${uu} uuiis`;
+ planoStats();try{localStorage.setItem('vs_'+fname,snap())}catch(_){}clearTimeout(sv);sv=setTimeout(saveDir,700)}
+const nrm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function fillVias(q){const cur=$('f_via').value,t=$('f_tv').value,l=allVias.filter(v=>(!q||nrm(v).includes(nrm(q)))&&(!t||rows.some(r=>r.via==v&&r.tv==t)));$('f_via').innerHTML=opts(l,'(todas)');
+ if(l.includes(cur))$('f_via').value=cur;else if(q&&l.length==1)$('f_via').value=l[0]}
+$('f_tv').oninput=()=>{fillVias($('f_vq').value.trim());$('f_via').dispatchEvent(new Event('input'))};
+$('f_vq').oninput=()=>{$('f_via').value='';fillVias($('f_vq').value.trim());$('f_via').dispatchEvent(new Event('input'))};
+['f_via','f_q','f_est','f_n','f_p'].forEach(i=>$(i).oninput=()=>{const v=$('f_via').value;if(i=='f_via'){if(!v)lastVia='';else if(v!==lastVia){lastVia=v;['f_n','d_hog','d_loc','d_obs'].forEach(x=>$(x).value='');if(calleP[v])$('d_per').value=calleP[v]}}draw(true)});
+$('d_per').oninput=()=>{const v=$('f_via').value;if(!v)return;calleP[v]=$('d_per').value;let n=0;if(calleP[v])rows.forEach(o=>{const q=recs[o.id];if(o.via==v&&q&&(!q.per||!q.pm)){q.per=calleP[v];n++}});draw();$('msg').textContent=calleP[v]?`Permiso ${calleP[v]} para ${v}: aplicado a ${n} fincas sin cambio manual y a las nuevas (las que cambiaste a mano no se tocan).`:'Permiso de la calle quitado.'};$('more').onclick=()=>{shown+=100;draw()};
+$('list').addEventListener('input',e=>{const t=e.target,d=t.closest('.r');if(!d||!(t.dataset.f||t.dataset.p||t.dataset.x||t.dataset.dummy!==undefined))return;const id=d.dataset.id;
+ if(!recs[id]){recs[id]={hog:'',loc:'0',per:calleP[(rows.find(r=>r.id==id)||{}).via]||'',fec:$('d_fec').value,obs:'',ope:$('d_ope').value,pla:$('d_pla').value,aut:$('d_aut').value};
+  d.querySelectorAll('[data-f]').forEach(i=>{if(i!==t)i.value=recs[id][i.dataset.f]})}
+ const q=recs[id];if(t.dataset.x){q.ex=q.ex||{};q.ex[t.dataset.x]=t.value.toUpperCase().replace(/[^A-Z0-9ÑÁÉÍÓÚÜ]/g,'')}else if(t.dataset.dummy!==undefined){q.obs=t.checked?(/dummy/i.test(q.obs||'')?q.obs:('DUMMY '+(q.obs||'')).trim()):(q.obs||'').replace(/dummy\b\s*(de\b)?\s*/ig,'').trim();d.querySelector('[data-f=obs]').value=q.obs}else{q[t.dataset.f]=t.value;if(t.dataset.f=='per')q.pm=t.value?1:0;if(t.dataset.f=='obs')d.querySelector('[data-dummy]').checked=/dummy/i.test(t.value)}{const ex=d.querySelector('.ex'),via=(rows.find(r=>r.id==id)||{}).via;if(ex)ex.style.display=q.per&&calleP[via]&&q.per!=calleP[via]?'':'none'}d.className='r '+(q.hog!==''&&q.per?'ok':'on');cnt()});
+function dup(id){const o=rows.find(r=>r.id==id),q=recs[id];if(!o)return;
+ const ex={};XF.forEach(([h])=>{ex[h]=q&&q.ex&&q.ex[h]!==undefined?q.ex[h]:(o.ex&&o.ex[h])||''});
+ const id2='n'+Date.now()+'_'+o.num+'d'+Math.random().toString(36).slice(2,6);
+ rows.splice(rows.indexOf(o)+1,0,{id:id2,nw:1,tv:o.tv,via:o.via,num:o.num,cp:o.cp,g12:o.g12,ref:o.nw?o.ref:o.r,ex,x:o.x||'',lbl:o.lbl});
+ if(q){const q2=JSON.parse(JSON.stringify(q));delete q2.vd;q2.ex=ex;recs[id2]=q2}
+ draw();cnt();const d=$('list').querySelector('[data-id="'+id2+'"]');if(d)d.scrollIntoView({block:'center'});$('msg').textContent='Tarjeta duplicada: se añadirá como línea nueva en el Excel.'}
+$('list').addEventListener('click',e=>{if(e.target.dataset.dup!==undefined){dup(e.target.closest('.r').dataset.id);return}if(e.target.dataset.rm!==undefined){const d=e.target.closest('.r'),id=d.dataset.id;if(!confirm('¿Borrar esta tarjeta?'))return;delete recs[id];const o=rows.find(r=>r.id==id);if(o&&o.nw)rows=rows.filter(r=>r!==o);else HID[id]=1;draw();cnt();$('msg').textContent='Tarjeta borrada.';return}if(e.target.dataset.del===undefined)return;const d=e.target.closest('.r');delete recs[d.dataset.id];
+ const o=rows.find(r=>r.id==d.dataset.id);if(o.nw)rows=rows.filter(r=>r!==o);draw()});
+function baseCalle(v,t){const all=rows.filter(r=>r.via==v),orig=all.filter(r=>!r.nw),pool=orig.length?orig:all,rv=t?pool.filter(r=>r.tv==t):pool,c={};
+ rv.forEach(r=>c[r.tv]=(c[r.tv]||0)+1);const mt=t||Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'',ref=rv.find(r=>r.tv==mt)||pool[0]||{};
+ return{tv:mt||$('n_tv').value,ref,cp:ref.cp||$('n_cp').value,g12:ref.g12||$('n_g').value.trim()||'GESCAL DESCONOCIDO'}}
+function crearFaltan(v,list,t){const b=baseCalle(v,t);if(!b.tv)return -1;
+ const have=new Set(rows.filter(r=>r.via==v&&(!t||r.tv==t)&&!r.x&&!HID[r.id]).map(r=>+r.num)),nuevos=list.filter(k=>!have.has(k));
+ if(nuevos.length>300&&!confirm(`Se van a crear ${nuevos.length} fincas nuevas en ${v}. ¿Continuar?`))return -2;
+ const t0=Date.now(),rf=b.ref.r||b.ref.ref||0;
+ nuevos.forEach(k=>rows.push({id:'n'+t0+'_'+k,nw:1,tv:b.tv,via:v,num:k,cp:b.cp,g12:b.g12,ref:rf,lbl:`${b.tv} ${v}, ${k}`}));return nuevos.length}
+function rango(){const v=$('f_via').value,ns=parseNums($('f_n').value);if(!v||!ns)return null;let list=[...ns].sort((a,b)=>a-b);const pp=$('f_p').value;if(pp)list=list.filter(k=>k%2==(pp=='p'?0:1));return{v,list,t:$('f_tv').value}}
+function faltan(g){return g.list.filter(k=>!rows.some(r=>r.via==g.v&&(!g.t||r.tv==g.t)&&!r.x&&!HID[r.id]&&+r.num==k))}
+function autoCrear(){const g=rango();if(!g)return;if(!baseCalle(g.v,g.t).tv){$('msg').textContent='Esa calle no tiene fincas: elige el Tipo vía en «Finca nueva».';return}
+ const m=crearFaltan(g.v,g.list,g.t);if(m<0)return;
+ if(m>0){if($('f_est').value=='v')$('f_est').value='t';draw(true);$('msg').textContent=`${m} fincas nuevas creadas en ${g.v} con los datos base de la calle (GESCAL, CP, provincia…). Rellena a mano o usa «Copiar a fincas».`}
+ else $('msg').textContent=g.list.length?'Esas fincas ya existen en '+g.v+'. Revisa los filtros (Ver, Tipo de vía, Buscar en la lista).':'Ningún número es '+($('f_p').value=='p'?'par':'impar')+': pon «Pares/impares» en Todos.'}
+$('f_n').onchange=$('f_p').onchange=autoCrear;
+$('ap').onclick=()=>{const v=$('f_via').value;if(!v){$('msg').textContent='Elige primero una calle (y, si quieres, un rango de números y pares/impares).';return}
+ const ns=parseNums($('f_n').value),pp=$('f_p').value;let made=0;
+ if(ns){let list=[...ns].sort((a,b)=>a-b);if(pp)list=list.filter(k=>k%2==(pp=='p'?0:1));
+  const t=$('f_tv').value;if(!baseCalle(v,t).tv){$('msg').textContent='Esa calle no tiene fincas: elige el Tipo vía en «Finca nueva».';return}
+  made=crearFaltan(v,list,t);if(made<0)return}
+ $('f_est').value='t';draw(true);
+ if(vis.length>300&&!confirm(`Se copiarán los datos a ${vis.length} fincas. ¿Continuar?`))return;
+ if($('d_per').value)calleP[v]=$('d_per').value;
+ vis.forEach(o=>{const q=recs[o.id]||(recs[o.id]={hog:'',loc:'0',per:'',fec:'',obs:'',ope:'',pla:'',aut:''});
+  if(calleP[o.via]&&!q.pm)q.per=calleP[o.via];
+  for(const[k,i]of[['fec','d_fec'],['pla','d_pla'],['aut','d_aut'],['ope','d_ope'],['hog','d_hog'],['loc','d_loc'],['obs','d_obs']])if($(i).value!=='')q[k]=$(i).value});
+ draw();$('msg').textContent=`${made?made+' fincas nuevas creadas. ':''}Datos copiados a ${vis.length} fincas de ${v}.`};
+$('bn').onclick=()=>{const v=$('f_via').value;if(!v){$('msg').textContent='Elige primero una calle.';return}
+ const tp=$('f_tv').value,l=rows.filter(o=>o.nw&&o.via==v&&(!tp||o.tv==tp));if(!l.length){$('msg').textContent='Esa calle no tiene fincas nuevas.';return}
+ if(!confirm(`Se borrarán ${l.length} fincas NUEVAS de ${v} (las del Excel no se tocan). ¿Continuar?`))return;
+ l.forEach(o=>delete recs[o.id]);rows=rows.filter(o=>!l.includes(o));draw(true);$('msg').textContent=`${l.length} fincas nuevas borradas de ${v}.`};
+$('n_add').onclick=()=>{const tv=$('n_tv').value,nv=$('n_nv').value.trim().toUpperCase(),par=$('n_par').value,txt=$('n_num').value.trim().replace(/\s*[-–]\s*/g,'-');
+ if(!tv||!nv||!txt){$('msg').textContent='Rellena tipo de vía, nombre y número (o rango).';return}
+ const nums=new Set;let bad=0;
+ txt.split(/[,;.\s]+/).filter(Boolean).forEach(t=>{const m=t.match(/^(\d{1,5})(?:-(\d{1,5}))?$/);if(!m){bad++;return}let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];
+  for(let k=Math.max(a,1);k<=Math.min(b,99999);k++)nums.add(k)});
+ let list=[...nums].sort((x,y)=>x-y);if(par)list=list.filter(k=>k%2==(par=='p'?0:1));
+ if(bad){$('msg').textContent='No entiendo parte del número/rango. Ejemplos: 5 · 2-36 · 1-9,12';return}
+ if(!list.length){$('msg').textContent='Ningún número cumple (revisa pares/impares y el rango 1-99999).';return}
+ const have=new Set(rows.filter(r=>r.via==nv&&r.tv==tv&&!r.x).map(r=>+r.num)),nuevos=list.filter(k=>!have.has(k));
+ if(!nuevos.length){$('msg').textContent='Todas esas fincas ya existen en esa calle.';return}
+ if(nuevos.length>300&&!confirm(`Se van a añadir ${nuevos.length} fincas nuevas en ${nv}. ¿Continuar?`))return;
+ const g=$('n_g').value.trim()||(rows.find(r=>r.via==nv&&r.tv==tv)||{}).g12||'GESCAL DESCONOCIDO',t0=Date.now();
+ nuevos.forEach(k=>{const o={id:'n'+t0+'_'+k,nw:1,tv,via:nv,num:k,cp:$('n_cp').value,g12:g,ref:(rows.find(r=>r.via==nv&&r.tv==tv&&!r.nw)||{}).r||0,lbl:`${tv} ${nv}, ${k}`};
+  rows.push(o);recs[o.id]={hog:'',loc:'0',per:calleP[nv]||'',fec:$('d_fec').value,obs:'',ope:$('d_ope').value,pla:$('d_pla').value,aut:$('d_aut').value}});
+ if(!allVias.includes(nv)){allVias.push(nv);allVias.sort();$('dl_via').innerHTML=allVias.map(v=>`<option>${v}`).join('')}
+ fillVias('');$('f_via').value=nv;$('f_vq').value=nv;lastVia=nv;if(calleP[nv])$('d_per').value=calleP[nv];$('f_est').value='v';draw(true);
+ $('msg').textContent=`Añadidas ${nuevos.length} fincas en ${nv}`+(list.length>nuevos.length?` (${list.length-nuevos.length} ya existían)`:'')+'.'};
+// ---------- progreso en carpeta local ----------
+let dirH=null,sv=null,FPERM=false,GONE=false,FSERR='',SY='',ASKED=false,FQ=Promise.resolve();
+const pn=()=>'progreso_'+fname.replace(/\.xlsx$/i,'')+'.json',snap=()=>JSON.stringify({file:fname,t:Date.now(),recs,calleP,news:rows.filter(o=>o.nw),hid:HID}),
+ apply=s=>{Object.values(s.recs).forEach(q=>{if(q.vd===undefined&&q.hog!==''&&q.per)q.vd=0});Object.assign(recs,s.recs);Object.assign(calleP,s.calleP||{});Object.assign(HID,s.hid||{});(s.news||[]).forEach(n=>{if(!rows.some(r=>r.id==n.id))rows.push(n)})},
+ idb=(m,k,v)=>new Promise((res,rej)=>{const r=indexedDB.open('vs_cfg',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const s=r.result.transaction('k',m=='r'?'readonly':'readwrite').objectStore('k'),q=m=='r'?s.get(k):s.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}}),
+ rd=async()=>{try{const f=await dirH.getFileHandle(pn()),s=JSON.parse(await(await f.getFile()).text());return s&&s.recs?s:null}catch(_){return null}};
+async function loadSaved(){const a=[];try{const s=JSON.parse(localStorage.getItem('vs_'+fname)||'null');if(s&&s.recs)a.push(s)}catch(_){}
+ try{if(dirH&&await dirH.queryPermission({mode:'readwrite'})=='granted'){const s=await rd();if(s)a.push(s)}}catch(_){}
+ return a.sort((x,y)=>(x.t||0)-(y.t||0))}
+function drawFs(){const b=$('dirs');b.className='';let t;
+ if(!window.showDirectoryPicker)t='Este navegador no permite elegir carpeta. Usa Crear copia.';
+ else if(!dirH)t='Elige la carpeta del móvil donde están los Excel; ahí se guardará el progreso';
+ else if(!FPERM){t='Carpeta «'+dirH.name+'» sin permiso. Toca aquí para reactivarla';b.className='w'}
+ else if(GONE)t='La carpeta «'+dirH.name+'» ya no existe o ha cambiado de nombre. Nada se está guardando en ella. Elige otra carpeta';
+ else t=(SY?'Guardado en carpeta ':'Carpeta ')+dirH.name+(SY?' · '+SY:'')+(FSERR?' · ⚠ '+FSERR:'');
+ b.textContent=t;$('dir').textContent=dirH?'Cambiar carpeta del móvil':'Elegir carpeta'}
+async function dirOK(ask){if(!dirH){FPERM=false;drawFs();return false}try{let q=await dirH.queryPermission({mode:'readwrite'});if(q!=='granted'&&ask)q=await dirH.requestPermission({mode:'readwrite'});FPERM=q==='granted'}catch(e){FPERM=false}drawFs();return FPERM}
+async function chkRoot(){if(!dirH||!FPERM)return;try{await dirH.values().next();GONE=false}catch(e){if(e&&e.name=='NotFoundError')GONE=true}drawFs()}
+function fsFail(e){const ES={NotFoundError:'la carpeta ya no existe',NotAllowedError:'el móvil no da permiso para usar la carpeta',SecurityError:'el móvil no da permiso para usar la carpeta',QuotaExceededError:'no queda espacio en el móvil',NoModificationAllowedError:'el móvil no deja modificar ese archivo',InvalidStateError:'el archivo cambió mientras se guardaba',NotReadableError:'no se pudo leer el archivo'};
+ FSERR=(e&&ES[e.name])||(e&&e.name)||'error';if(e&&(e.name=='NotAllowedError'||e.name=='SecurityError'))FPERM=false;if(e&&e.name=='NotFoundError')GONE=true;drawFs()}
+async function doSave(){if(!dirH||!fname||!FPERM||GONE)return;try{const f=await dirH.getFileHandle(pn(),{create:true}),w=await f.createWritable();await w.write(snap());await w.close();FSERR='';SY=new Date().toLocaleTimeString();drawFs()}catch(e){fsFail(e)}}
+function saveDir(){return FQ=FQ.then(doSave)}
+// Excels de la carpeta: se listan al entrar y se abre el último que se usó
+let curXl='';
+async function walk(d,pre,dep,out){for await(const [n,h] of d.entries()){if(h.kind==='file'){if(/\.xlsx$/i.test(n)&&!/_VOLCADO\.xlsx$/i.test(n)&&!n.startsWith('~$'))out.push(pre+n)}else if(dep<3&&!n.startsWith('.'))await walk(h,pre+n+'/',dep+1,out)}}
+async function listXl(){if(!dirH||!FPERM||GONE)return;const a=[];try{await walk(dirH,'',0,a)}catch(e){fsFail(e);return}
+ a.sort((x,y)=>x.localeCompare(y,'es'));const x=$('xl');x.hidden=false;x.innerHTML='<option value="">Excels de la carpeta ('+a.length+')</option>'+a.map(n=>`<option value="${n}">${n}</option>`).join('');x.value=a.includes(curXl)?curXl:'';
+ if(!a.length&&!fname)$('msg').textContent='No hay archivos .xlsx dentro de «'+dirH.name+'» ni en sus subcarpetas.';
+ if(!fname){const last=await idb('r','last').catch(()=>null);if(last&&a.includes(last))await openXl(last)}}
+async function copiaOriginal(f){if(!dirH||!FPERM||GONE)return;try{let nuevo=false;try{await dirH.getFileHandle(f.name)}catch(e){if(e.name!=='NotFoundError')throw e;const h=await dirH.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f);await w.close();nuevo=true}
+ curXl=f.name;await listXl();if(nuevo)$('msg').textContent='Original copiado a la carpeta: '+f.name}catch(e){fsFail(e)}}
+async function openXl(n){srcFile=null;try{$('msg').textContent='Abriendo '+n+'…';const ps=n.split('/'),fn=ps.pop();let h=dirH;for(const d of ps)h=await h.getDirectoryHandle(d);const f=await(await h.getFileHandle(fn)).getFile();await idb('w','last',n).catch(()=>{});curXl=n;await loadExcel(f);$('xl').value=n}catch(e){fsFail(e);$('msg').textContent='No se pudo abrir '+n+'.'}}
+$('xl').onchange=()=>{const n=$('xl').value;if(n)openXl(n)};
+function mergeMissing(sv){let n=0;Object.entries(sv.recs||{}).forEach(([k,q])=>{if(!recs[k]){if(q.vd===undefined&&q.hog!==''&&q.per)q.vd=0;recs[k]=q;n++}});(sv.news||[]).forEach(o=>{if(!rows.some(r=>r.id==o.id))rows.push(o)});Object.entries(sv.calleP||{}).forEach(([k,v])=>{if(!(k in calleP))calleP[k]=v});if(n){draw(true);$('msg').textContent='Recuperadas '+n+' líneas guardadas en la carpeta.'}}
+async function reactivar(){if(dirH&&!FPERM&&await dirOK(true)){await listXl();if(fname){const sv=await rd();if(sv)mergeMissing(sv)}if(srcFile)await copiaOriginal(srcFile);if(fname)saveDir()}}
+$('dirs').onclick=reactivar;
+// si el permiso caducó, el primer toque en la app lo vuelve a pedir
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#dir'))return;if(dirH&&!FPERM&&!ASKED){ASKED=true;reactivar()}},true);
+addEventListener('focus',()=>{chkRoot().then(listXl)});
+async function nuevaCarpeta(){if(!window.showDirectoryPicker){drawFs();return}
+ try{const d=await showDirectoryPicker({mode:'readwrite',id:'volcado',startIn:'documents'});dirH=d;await idb('w','dir',d).catch(()=>{});FPERM=true;GONE=false;FSERR='';SY='';drawFs();await listXl();if(srcFile)await copiaOriginal(srcFile);
+  if(fname){const s=await rd();if(s&&Object.keys(s.recs).length&&confirm('Hay un progreso guardado en esa carpeta ('+Object.keys(s.recs).length+' líneas). Aceptar = cargarlo · Cancelar = sobrescribirlo con lo actual')){apply(s);draw(true)}saveDir()}}
+ catch(e){if(e.name!=='AbortError')alert('No se pudo usar esa carpeta ('+(e.message||e.name)+'). Crea una carpeta nueva, por ejemplo «Volcados», y elígela.')}drawFs()}
+$('dir').onclick=nuevaCarpeta;
+drawFs();
+idb('r','dir').then(async h=>{if(h){dirH=h;await dirOK(false);await chkRoot();if(FPERM)await listXl()}drawFs()}).catch(drawFs);
+$('bk').onclick=()=>{if(!fname)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([snap()],{type:'application/json'}));a.download=pn();a.click()};
+$('rs').onclick=()=>$('rsf').click();
+$('rsf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!fname){$('msg').textContent='Carga primero el Excel.';return}try{apply(JSON.parse(await f.text()));draw(true);$('msg').textContent='Progreso restaurado.'}catch(_){$('msg').textContent='Archivo de progreso no válido.'}};
+// ---------- exportar ----------
+const lt=h=>ws.getColumn(H[h]).letter,estOf=p=>{const x=p.split('/').map(k=>EST[k]);return['EN GESTION','NO REQUIERE','NO APLICA'].find(e=>x.includes(e))||''},ZF=t=>{let s='""';for(const e of['NO APLICA','NO REQUIERE','EN GESTION']){const ks=Object.keys(EST).filter(k=>EST[k]==e);s=`IF(OR(${ks.map(k=>`ISNUMBER(SEARCH("${k}",${t}))`).join(',')}),"${e}",${s})`}return s};
+const xlName=()=>fname.replace(/\.xlsx$/i,'')+'_VOLCADO.xlsx';
+async function buildXlsx(){const sel=rows.filter(o=>{const q=recs[o.id];return q&&q.hog!==''&&q.per});if(!sel.length)return null;
+ const uf=$('usef').checked,out=new ExcelJS.Workbook(),w=out.addWorksheet(ws.name||'Worksheet'),t2=ws.getRow(2),HN={},NOCOPY={'PROVINCIA':1,'POBLACION':1,'AUTOR VOLCADO':1};Object.keys(H).forEach(k=>HN[H[k]]=k);
+ for(let c=1;c<=NC;c++){w.getColumn(c).width=ws.getColumn(c).width;const h=w.getRow(1).getCell(c);h.value=ws.getRow(1).getCell(c).value;h.style=ws.getRow(1).getCell(c).style}
+ w.getRow(1).height=ws.getRow(1).height||30.6;w.views=[{state:'frozen',ySplit:1}];sel.sort((a,b)=>(a.nw?1e9:a.r)-(b.nw?1e9:b.r));
+ sel.forEach((o,k)=>{const n=k+2,q=recs[o.id],src=o.nw?(o.ref?ws.getRow(o.ref):t2):ws.getRow(o.r),row=w.getRow(n),hog=+q.hog||0,loc=+q.loc||0;
+  const base=h=>{const v=src.getCell(H[h]).value;return V(v)};
+  for(let c=1;c<=NC;c++){const s=src.getCell(c);const cell=row.getCell(c);cell.style=s.style;const v=s.value;if(v&&typeof v=='object'&&!(v instanceof Date))continue;cell.value=o.nw&&v!=null&&!NOCOPY[HN[c]]?null:v}
+  const set=(c,f,res)=>{row.getCell(c).value=uf?{formula:f,result:res}:res};
+  if(o.nw){row.getCell(H['TIPO-VIA']).value=o.tv;row.getCell(H['NOMBRE-VIA']).value=o.via;row.getCell(H['NUM']).value=o.num;row.getCell(H['CODIGO-POSTAL']).value=+o.cp||o.cp;row.getCell(C.g12).value=o.g12;
+   }
+  [['BIS-DUPLICADO',1],['BLOQUE',3],['PORTAL-PUERTA',2],['LETRA-FINCA',1],['ESCALERA',2]].forEach(([h,m])=>{const v=q.ex&&q.ex[h];if(v!==undefined)row.getCell(H[h]).value=v.padEnd(m,'-');else if(o.nw)row.getCell(H[h]).value=''.padEnd(m,'-')});
+  const pl=(q.per||'').split('/'),ob=q.obs||(pl.includes('EN CONSTRUCCION')?AUTO['EN CONSTRUCCION']:pl.includes('MIXTO')?AUTO['MIXTO']:''),F=lt('NUM-DE-HOGARES'),pad=String(o.num).padStart(5,'0'),g17=o.nw||true?String(o.nw?o.g12:base('GESCAL 12')||o.g12)+pad:'';
+  row.getCell(C.hog).value=hog;row.getCell(C.loc).value=loc;row.getCell(C.per).value=q.per;row.getCell(C.ope).value=q.ope;row.getCell(C.pla).value=q.pla;row.getCell(C.aut).value=q.aut;
+  if(q.fec)row.getCell(C.fec).value=new Date(q.fec+'T00:00:00Z');
+  const J=['BIS-DUPLICADO','BLOQUE','PORTAL-PUERTA','LETRA-FINCA','ESCALERA'].map(h=>V(row.getCell(H[h]).value)).join('');
+  if(H['GESCAL17'])set(H['GESCAL17'],`CONCATENATE(${lt('GESCAL 12')}${n},CONCATENATE(REPT("0",5-LEN(${lt('NUM')}${n})),${lt('NUM')}${n}))`,g17);
+  if(H['GESCAL26'])set(H['GESCAL26'],`CONCATENATE(${lt('GESCAL17')}${n},${['BIS-DUPLICADO','BLOQUE','PORTAL-PUERTA','LETRA-FINCA','ESCALERA'].map(h=>lt(h)+n)})`,g17+J);
+  if(H['TOTALES'])set(H['TOTALES'],`${lt('NUM-DE-HOGARES')}${n}+${lt('NUM-DE-LOCALES')}${n}`,hog+loc);
+  const T=lt('TIPO-DE-PERMISO')+n;
+  if(H['TIPO-INSTALACION-INTERIOR'])set(H['TIPO-INSTALACION-INTERIOR'],`IF(ISNUMBER(SEARCH("INTERIOR",${T})),"NO ICT","")`,pl.includes('INTERIOR')?'NO ICT':'');
+  if(H['ESTADO-DE-PERMISO'])set(H['ESTADO-DE-PERMISO'],ZF(T),estOf(q.per||''));
+  if(q.obs)row.getCell(C.obs).value=q.obs;else set(C.obs,`IF(ISNUMBER(SEARCH("EN CONSTRUCCION",${T})),"${AUTO['EN CONSTRUCCION']}",IF(ISNUMBER(SEARCH("MIXTO",${T})),"${AUTO['MIXTO']}",""))`,ob);
+  if(H['DUMMY'])set(H['DUMMY'],`IF(ISNUMBER(SEARCH("DUMMY",${lt('OBSERVACIONES')}${n})),"1","0")`,/dummy/i.test(ob)?'1':'0');
+  if(H['AUTOR VOLCADO']&&!row.getCell(H['AUTOR VOLCADO']).value)row.getCell(H['AUTOR VOLCADO']).value=base('AUTOR VOLCADO');
+  const dv=(h,l)=>row.getCell(H[h]).dataValidation={type:'list',allowBlank:true,formulae:['"'+l.join(',')+'"']};dv('TIPO-DE-PERMISO',PERM);dv('OPERADORES-PREVIOS',OPER)});
+ w.getColumn(C.fec).numFmt='dd/mm/yyyy';return{buf:await out.xlsx.writeBuffer(),n:sel.length}}
+$('exp').onclick=async()=>{const x=await buildXlsx();if(!x){$('msg').textContent='No hay líneas completas (hogares y tipo de permiso).';return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x.buf]));a.download=xlName();a.click();$('msg').textContent=`Exportadas ${x.n} líneas.`};
+// guardado automático del Excel en la carpeta: un solo archivo por Excel, con todo lo volcado hasta ahora (sesiones y días anteriores incluidos)
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&curPla!==null&&JSON.stringify(recs)!==xlSig)autoXlsx(null)});
+let xlSig='';
+function autoXlsx(pla){if(!dirH||!FPERM||GONE||!fname||!ws)return;
+ FQ=FQ.then(async()=>{try{const sg=JSON.stringify(recs),x=await buildXlsx();if(!x)return;const f=await dirH.getFileHandle(xlName(),{create:true}),w=await f.createWritable();await w.write(x.buf);await w.close();xlSig=sg;FSERR='';$('msg').textContent='Excel guardado en la carpeta ('+xlName()+', '+x.n+' líneas en total) '+(pla===null?'al salir de la app':'al empezar el plano '+(pla||'sin plano'))+' · '+new Date().toLocaleTimeString();drawFs()}catch(e){fsFail(e)}})}
+
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName!='INPUT'||e.isComposing)return;const ty=(t.getAttribute('type')||'text').toLowerCase();if(ty!='text'&&ty!='search')return;const u=t.value.toUpperCase();if(u!==t.value){const a=t.selectionStart,b=t.selectionEnd;t.value=u;try{t.setSelectionRange(a,b)}catch(_){}}},true);
+
+(()=>{const q=$('f_vq'),lab=q.parentElement,pop=document.createElement('div');pop.id='vpop';pop.hidden=true;document.body.appendChild(pop);let ix=-1;
+const ch=()=>[...pop.children],hi=()=>{ch().forEach((d,i)=>d.classList.toggle('on',i==ix));if(ch()[ix])ch()[ix].scrollIntoView({block:'nearest'})},
+pick=v=>{pop.hidden=true;q.value=v;$('f_via').value=v;$('f_via').dispatchEvent(new Event('input'));$('f_n').focus()},
+pos=()=>{const r=q.getBoundingClientRect();pop.style.left=r.left+'px';pop.style.top=(r.bottom+2)+'px';pop.style.minWidth=Math.max(240,r.width)+'px'},
+show=()=>{const l=[...$('f_via').options].map(o=>o.value).filter(v=>v&&/[A-Za-z0-9À-ÿ]/.test(v));ix=-1;if(!l.length){pop.hidden=true;return}pos();pop.innerHTML=l.slice(0,200).map(v=>`<div data-v="${v.replace(/"/g,'&quot;')}">${v}</div>`).join('');pop.hidden=false};
+q.addEventListener('input',show);q.addEventListener('focus',()=>{q.select();show()});q.addEventListener('blur',()=>{pop.hidden=true});window.addEventListener('scroll',()=>{if(!pop.hidden)pos()},true);window.addEventListener('resize',()=>{if(!pop.hidden)pos()});
+q.addEventListener('keydown',e=>{if(pop.hidden)return;const n=ch().length;if(e.key=='ArrowDown'){ix=(ix+1)%n;hi();e.preventDefault()}else if(e.key=='ArrowUp'){ix=(ix-1+n)%n;hi();e.preventDefault()}else if(e.key=='Enter'){pick(ch()[ix<0?0:ix].dataset.v);e.preventDefault()}else if(e.key=='Escape')pop.hidden=true});
+pop.addEventListener('mousedown',e=>{e.preventDefault();const d=e.target.closest('[data-v]');if(d)pick(d.dataset.v)});
+pop.addEventListener('touchstart',e=>{const d=e.target.closest('[data-v]');if(d){e.preventDefault();pick(d.dataset.v)}},{passive:false})})();
+</script></body></html>
