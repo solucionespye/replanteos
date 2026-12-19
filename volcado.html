@@ -24,7 +24,7 @@ button.d{color:#d33;border-color:#d336;background:transparent}
 @media (max-width:900px),(max-height:760px){.top{position:static}}
 .r{border:1px solid var(--b);border-radius:8px;padding:6px 8px;margin:6px 0}.r.on{border-left:5px solid var(--ac)}.r.ok{border-left:5px solid var(--ok)}
 .a{display:block;margin-bottom:4px}.f{display:flex;flex-wrap:wrap;gap:6px}.r>.f{padding-right:50px}.f input[type=number]{width:56px}.f .o{flex:1;min-width:40px}
-.f .pm{display:flex;flex-wrap:wrap;gap:2px 10px;flex:1 1 100%;font-size:12px;align-items:center}.f .pm>span{font-size:11px;opacity:.9}.f .pm label{flex-direction:row;align-items:center;gap:3px;font-size:12px}
+.xg{display:flex;flex-wrap:wrap;gap:6px}.f .pm{display:flex;flex-wrap:wrap;gap:2px 10px;flex:1 1 100%;font-size:12px;align-items:center}.f .pm>span{font-size:11px;opacity:.9}.f .pm label{flex-direction:row;align-items:center;gap:3px;font-size:12px}
 .n{font-size:11px;background:var(--gr);color:#fff;border-radius:4px;padding:0 4px;margin-left:6px}#dirs.w{color:#f5a524;cursor:pointer}#msg{font-size:12px;opacity:.8}
 </style></head><body>
 <div class="top"><h1>Volcado Survey → Excel <small style="opacity:.6;font-weight:400">v2</small></h1>
@@ -81,7 +81,7 @@ const rowHTML=o=>{const q=recs[o.id]||{},nw=o.nw,pl=(q.per||'').split('/');retur
 <label>Tipo permiso<select data-f="per">${opts(PERM,'—')}</select></label><label>Operadores<select data-f="ope">${opts(OPER,'—')}</select></label>
 <label>Dummy<input type="checkbox" data-dummy ${/dummy/i.test(q.obs||'')?'checked':''}></label><label class="o">Observaciones<input data-f="obs" list="dl_obs" value="${(q.obs||'').replace(/"/g,'&quot;')}"></label>
 <label>Fecha<input type="date" data-f="fec" value="${q.fec||''}"></label><label>Plano<input data-f="pla" list="dl_pla" size="5" value="${q.pla||''}"></label><label>Autor<input data-f="aut" list="dl_aut" size="12" value="${q.aut||''}"></label>
-${XF.map(([h,l,m])=>`<label>${l}<input data-x="${h}" maxlength="${m}" placeholder="${'-'.repeat(m)}" size="${m+1}" autocomplete="off" style="text-transform:uppercase" value="${q.ex&&q.ex[h]!==undefined?q.ex[h]:(o.ex&&o.ex[h])||''}"></label>`).join('')}<button class="s" data-del title="Quitar volcado">✕</button><button class="s" data-rm title="Borrar esta tarjeta" style="position:absolute;right:8px;bottom:8px;color:#d33;border-color:#d336">✕</button></div></div>`};
+<div class="xg">${XF.map(([h,l,m])=>`<label>${l}<input data-x="${h}" maxlength="${m}" placeholder="${'-'.repeat(m)}" size="${m+1}" autocomplete="off" style="text-transform:uppercase" value="${q.ex&&q.ex[h]!==undefined?q.ex[h]:(o.ex&&o.ex[h])||''}"></label>`).join('')}<button class="s" data-del title="Quitar volcado">✕</button></div><button class="s" data-rm title="Borrar esta tarjeta" style="position:absolute;right:8px;bottom:8px;color:#d33;border-color:#d336">✕</button></div></div>`};
 function parseNums(t){t=t.trim().replace(/\s*[-–]\s*/g,'-');if(!t)return null;const n=new Set;t.split(/[,;.\s]+/).filter(Boolean).forEach(x=>{const m=x.match(/^(\d{1,5})(?:-(\d{1,5}))?$/);if(!m)return;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let k=a;k<=b&&k<=99999;k++)n.add(k)});return n}
 function fillTV(){const v=$('f_via').value,cur=$('f_tv').value,l=[...new Set(rows.filter(r=>!v||r.via==v).map(r=>r.tv))].filter(Boolean).sort(),sig=v+'|'+l.join('|');
  if($('f_tv').dataset.sig!==sig){$('f_tv').innerHTML=opts(l,'(todos)');$('f_tv').dataset.sig=sig}
