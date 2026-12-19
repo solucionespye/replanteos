@@ -3665,7 +3665,7 @@ function camZoomCaps(){const t=camTrack();try{const c=t&&t.getCapabilities&&t.ge
     if(typeof syncDietasTema === 'function') syncDietasTema();
     if(typeof syncTrasmisionesTema === 'function') syncTrasmisionesTema();
     if(typeof syncAutomacroTema === 'function') syncAutomacroTema();
-    if(typeof syncHerrTema === 'function'){ syncHerrTema('croquis-frame'); syncHerrTema('planillas-frame'); syncHerrTema('suc-frame'); }
+    if(typeof syncHerrTema === 'function'){ syncHerrTema('croquis-frame'); syncHerrTema('planillas-frame'); syncHerrTema('suc-frame'); syncHerrTema('volcado-frame'); }
     $('theme-btn').innerHTML = t === 'dark' ? ICO_SOL : ICO_LUNA;
     $('theme-btn').title = t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
   }
@@ -3954,7 +3954,7 @@ function camZoomCaps(){const t=camTrack();try{const c=t&&t.getCapabilities&&t.ge
   }
   $('automacro-frame').addEventListener('load', syncAutomacroTema);
   function syncHerrTema(id){ try{ const d = $(id).contentDocument; if(d && d.documentElement) d.documentElement.setAttribute('data-theme', document.documentElement.dataset.theme || 'dark'); }catch(_){} }
-  ['croquis-frame','planillas-frame','suc-frame'].forEach(id => $(id).addEventListener('load', () => syncHerrTema(id)));
+  ['croquis-frame','planillas-frame','suc-frame','volcado-frame'].forEach(id => $(id).addEventListener('load', () => syncHerrTema(id)));
   // AutoMacro (dentro de Replanteos) lee de aquí el nombre del usuario para «Autor volcado»; el acceso ya lo decide Replanteos
   window.__replanteosUsuario = () => currentProfile ? (currentProfile.nombre || currentProfile.email || '') : '';
   function setView(v){
